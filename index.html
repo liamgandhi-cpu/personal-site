@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liam Gandhi | Career Record</title>
+<meta name="description" content="Liam Gandhi is a student at Thomas Jefferson High School for Science & Technology. Varsity basketball, ML research on kidney transplant outcomes, and public policy work. Wins and losses, all on the record.">
+<meta property="og:title" content="Liam Gandhi | Career Record">
+<meta property="og:description" content="TJHSST student. Varsity point guard. ML research on transplant outcomes. Policy work in Virginia. The wins and the losses both go on the record.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://liamgandhi.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F5EEE1;
+    --card:#FDF9F0;
+    --ink:#26190E;
+    --ink-soft:#5C4A35;
+    --green:#1F4D38;
+    --amber:#B77F2A;
+    --line:#D9CBB2;
+    --maxw:1060px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Public Sans',system-ui,sans-serif;
+    font-size:17px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  a:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:2px}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+  /* ---------- header ---------- */
+  header{
+    border-bottom:2px solid var(--ink);
+    background:var(--paper);
+  }
+  .topbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:18px 0;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+  }
+  .topbar .brand{font-weight:600;text-decoration:none}
+  .topbar nav{display:flex;gap:22px}
+  .topbar nav a{text-decoration:none;color:var(--ink-soft)}
+  .topbar nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:72px 0 56px;border-bottom:2px solid var(--ink)}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:20px;
+  }
+  h1{
+    font-family:'Archivo',sans-serif;
+    font-variation-settings:'wdth' 118;
+    font-weight:900;
+    font-size:clamp(3rem,9vw,6.2rem);
+    line-height:.95;
+    text-transform:uppercase;
+    letter-spacing:-.01em;
+  }
+  .hero .lede{
+    max-width:640px;
+    margin-top:26px;
+    font-size:1.15rem;
+    color:var(--ink-soft);
+  }
+  .hero .lede strong{color:var(--ink);font-weight:600}
+
+  .record{
+    margin-top:44px;
+    display:flex;align-items:stretch;gap:0;
+    border:2px solid var(--ink);
+    background:var(--card);
+    width:fit-content;
+  }
+  .record .cell{
+    padding:18px 30px;
+    text-align:center;
+  }
+  .record .cell + .cell{border-left:2px solid var(--ink)}
+  .record .num{
+    font-family:'Archivo',sans-serif;
+    font-variation-settings:'wdth' 110;
+    font-weight:900;
+    font-size:clamp(2.2rem,5vw,3.4rem);
+    line-height:1;
+    display:block;
+  }
+  .record .cell.w .num{color:var(--green)}
+  .record .cell.l .num{color:var(--amber)}
+  .record .lbl{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-top:6px;display:block;
+  }
+  .record-note{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;color:var(--ink-soft);
+    margin-top:14px;
+  }
+  .quote{
+    margin-top:40px;max-width:560px;
+    border-left:3px solid var(--amber);
+    padding-left:18px;
+    font-style:italic;color:var(--ink-soft);
+  }
+  .quote cite{display:block;font-style:normal;font-size:.9rem;margin-top:6px}
+
+  /* ---------- ledger ---------- */
+  .ledger{padding:64px 0}
+  .ledger-head{margin-bottom:40px;max-width:620px}
+  .ledger-head h2{
+    font-family:'Archivo',sans-serif;
+    font-variation-settings:'wdth' 118;
+    font-weight:900;text-transform:uppercase;
+    font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.05;
+  }
+  .ledger-head p{margin-top:12px;color:var(--ink-soft)}
+  .columns{
+    display:grid;grid-template-columns:1fr 1fr;gap:40px;
+  }
+  .col h3{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14px;letter-spacing:.14em;text-transform:uppercase;
+    padding-bottom:12px;border-bottom:2px solid var(--ink);
+    display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .col.wins h3{color:var(--green)}
+  .col.losses h3{color:var(--amber)}
+  .col h3 .count{font-size:13px;color:var(--ink-soft)}
+  .entry{
+    display:grid;grid-template-columns:44px 1fr;gap:16px;
+    padding:20px 0;border-bottom:1px solid var(--line);
+    align-items:start;
+  }
+  .entry:last-child{border-bottom:none}
+  .mark{
+    font-family:'Archivo',sans-serif;
+    font-variation-settings:'wdth' 110;
+    font-weight:900;font-size:1.5rem;line-height:1.2;
+    text-align:center;
+    border:2px solid currentColor;
+    border-radius:2px;
+    width:40px;height:40px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .wins .mark{color:var(--green)}
+  .losses .mark{color:var(--amber)}
+  .entry .body p{font-size:1rem}
+  .entry .body a{
+    text-decoration-color:var(--amber);
+    text-underline-offset:3px;
+  }
+  .entry .body a:hover{background:rgba(183,127,42,.14)}
+  .entry .yr{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;letter-spacing:.1em;color:var(--ink-soft);
+    display:block;margin-top:4px;
+  }
+  .losses-note{
+    margin-top:24px;padding:16px 18px;
+    background:var(--card);border:1px solid var(--line);
+    font-size:.95rem;color:var(--ink-soft);
+  }
+
+  /* ---------- now ---------- */
+  .now{padding:64px 0;border-top:2px solid var(--ink)}
+  .now h2{
+    font-family:'Archivo',sans-serif;
+    font-variation-settings:'wdth' 118;
+    font-weight:900;text-transform:uppercase;
+    font-size:clamp(1.8rem,4vw,2.6rem);
+  }
+  .now-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:32px;
+  }
+  .now-card{
+    background:var(--card);border:1px solid var(--line);
+    border-top:3px solid var(--green);
+    padding:22px;
+  }
+  .now-card h4{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  .now-card p{font-size:.95rem;color:var(--ink-soft)}
+
+  /* ---------- footer ---------- */
+  footer{
+    border-top:2px solid var(--ink);
+    padding:56px 0 64px;
+    background:var(--ink);color:var(--paper);
+  }
+  footer .cta{
+    font-family:'Archivo',sans-serif;
+    font-variation-settings:'wdth' 118;
+    font-weight:900;text-transform:uppercase;
+    font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.1;
+  }
+  footer .cta a{color:var(--paper);text-decoration-color:var(--amber);text-underline-offset:6px}
+  footer .cta a:hover{color:#fff}
+  .foot-meta{
+    margin-top:28px;display:flex;flex-wrap:wrap;gap:10px 28px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:.06em;
+    color:#C9B99F;
+  }
+  .foot-meta a{color:#C9B99F}
+  .foot-meta a:hover{color:var(--paper)}
+
+  @media (max-width:760px){
+    .columns{grid-template-columns:1fr;gap:48px}
+    .now-grid{grid-template-columns:1fr}
+    .record{width:100%;justify-content:space-between}
+    .record .cell{flex:1;padding:16px 10px}
+    .topbar nav{gap:14px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap topbar">
+    <a class="brand" href="/">Liam Gandhi</a>
+    <nav aria-label="Site">
+      <a href="#record">Record</a>
+      <a href="#now">Now</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero wrap">
+  <p class="eyebrow">TJHSST &middot; Class of 2029 &middot; Ashburn, Virginia</p>
+  <h1>Everything goes<br>on the record.</h1>
+  <p class="lede">
+    I'm <strong>Liam Gandhi</strong>, a student at Thomas Jefferson High School for Science &amp; Technology.
+    I play varsity basketball, do machine learning research on kidney transplant outcomes,
+    and work on public policy that expands access for students. This page is my full record.
+    Not just the wins.
+  </p>
+
+  <div class="record" id="record" aria-label="Career record">
+    <div class="cell w">
+      <span class="num" data-count="8">0</span>
+      <span class="lbl">Wins</span>
+    </div>
+    <div class="cell l">
+      <span class="num" data-count="6">0</span>
+      <span class="lbl">Losses</span>
+    </div>
+    <div class="cell">
+      <span class="num">&infin;</span>
+      <span class="lbl">Season left</span>
+    </div>
+  </div>
+  <p class="record-note">// updated whenever something worth counting happens</p>
+
+  <blockquote class="quote">
+    "A life spent making mistakes is more useful than a life spent doing nothing."
+    <cite>George Bernard Shaw</cite>
+  </blockquote>
+</section>
+
+<section class="ledger wrap">
+  <div class="ledger-head">
+    <h2>The Ledger</h2>
+    <p>Most pages like this only show the highlight reel. A real record has both columns,
+    because the losses are where most of the learning happened.</p>
+  </div>
+
+  <div class="columns">
+    <div class="col wins">
+      <h3><span>Wins</span><span class="count">8 entries</span></h3>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">W</span>
+        <div class="body">
+          <p><a href="https://www.usatoday.com/story/news/education/2022/11/03/youngkins-critical-race-theory-tip-line-virginia-parents/10655007002/">Helped open access to advanced math pathways in Loudoun County</a>, covered by USA Today.</p>
+          <span class="yr">2021</span>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">W</span>
+        <div class="body">
+          <p><a href="https://www.loudounnow.com/news/loudoun-middle-schoolers-rally-to-establish-cte-clubs/article_decce638-fbe4-11ee-b997-7b1e343d6523.html">Spearheaded SB707</a>, expanding access to Career &amp; Technical Student Organizations for Virginia public school students. Testified before the Virginia State Senate. The bill passed and was signed into law.</p>
+          <span class="yr">2023&ndash;2024</span>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">W</span>
+        <div class="body">
+          <p><a href="https://lis.virginia.gov/bill-details/20241/SR176/text/SR176ER">Recognized by the Virginia State Senate</a> via Senate Resolution 176.</p>
+          <span class="yr">2024</span>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">W</span>
+        <div class="body">
+          <p>Debate, politics, LaunchX, and medical research projects.</p>
+          <span class="yr">2025&ndash;2026</span>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">W</span>
+        <div class="body">
+          <p><a href="https://www.instagram.com/p/DRCu8ORkYqP/?hl=en">Varsity basketball at TJHSST</a> as a freshman point guard.</p>
+          <span class="yr">2025&ndash;2026</span>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">W</span>
+        <div class="body">
+          <p><a href="https://crammed.app">Founded Crammed</a>, an AI student planner.</p>
+          <span class="yr">2026</span>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">W</span>
+        <div class="body">
+          <p>Legislative research intern with Congressman Suhas Subramanyam.</p>
+          <span class="yr">2026</span>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">W</span>
+        <div class="body">
+          <p>ML/ISEF research on improving the KDRI model for predicting kidney transplant graft failure, using an interpretable model with SHAP.</p>
+          <span class="yr">2026</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col losses">
+      <h3><span>Losses</span><span class="count">6 entries</span></h3>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">L</span>
+        <div class="body">
+          <p>Rejected by a private high school in DC.</p>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">L</span>
+        <div class="body">
+          <p>Ran for Student Government President. Lost.</p>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">L</span>
+        <div class="body">
+          <p>Didn't advance at a regional debate competition.</p>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">L</span>
+        <div class="body">
+          <p>Lost by more than 50 points in a high school basketball game.</p>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">L</span>
+        <div class="body">
+          <p>Placed 2nd in the Civics Bee and 2nd in Step Up Loudoun. Almost still teaches you a lot.</p>
+        </div>
+      </div>
+
+      <div class="entry">
+        <span class="mark" aria-hidden="true">L</span>
+        <div class="body">
+          <p>Started Professor Dinin's Learning to Fail class. Didn't make it past Module 1.</p>
+        </div>
+      </div>
+
+      <div class="losses-note">
+        Failing a class about failure might be the most on-brand thing on this page.
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="now wrap" id="now">
+  <h2>What I'm working on now</h2>
+  <div class="now-grid">
+    <div class="now-card">
+      <h4>Research</h4>
+      <p>Improving graft failure prediction for kidney transplants. This one is personal: my dad received a kidney transplant when I was a baby.</p>
+    </div>
+    <div class="now-card">
+      <h4>Basketball</h4>
+      <p>Varsity point guard, training six days a week, playing AAU. Currently working on getting stronger.</p>
+    </div>
+    <div class="now-card">
+      <h4>Policy</h4>
+      <p>Wrapping a legislative internship with Congressman Subramanyam's office, building on the SB707 work that started it all.</p>
+    </div>
+  </div>
+</section>
+
+<footer id="contact">
+  <div class="wrap">
+    <p class="cta">Want to talk? <a href="mailto:LiamGandhi@Gmail.com">Email me.</a></p>
+    <div class="foot-meta">
+      <a href="https://www.instagram.com/votegandhii4prez/">Instagram</a>
+      <a href="https://www.usnews.com/education/best-high-schools/virginia/districts/fairfax-county-public-schools/thomas-jefferson-high-school-for-science-and-technology-20461">TJHSST, ranked #5 in the USA</a>
+      <span>&copy; 2026 Liam Gandhi</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Count-up animation for the record, skipped if reduced motion is preferred
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.num[data-count]').forEach(el => {
+    const target = parseInt(el.dataset.count, 10);
+    if (reduce) { el.textContent = target; return; }
+    const dur = 900;
+    const start = performance.now();
+    function tick(t) {
+      const p = Math.min((t - start) / dur, 1);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+</script>
+
+</body>
+</html>
