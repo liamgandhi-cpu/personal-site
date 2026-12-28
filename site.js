@@ -1,286 +1,332 @@
 {
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const NS = 'http://www.w3.org/2000/svg';
-const S = (tag, attrs = {}, parent) => {
-  const el = document.createElementNS(NS, tag);
-  for (const k in attrs) el.setAttribute(k, attrs[k]);
-  if (parent) parent.append(el);
-  return el;
-};
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-const tall = matchMedia('(max-width: 1239px)');
+const still = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(hover: none)');
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const root = document.documentElement;
 
-/* ---------- the shots come from the list in #record ---------- */
-const shots = $$('#record li').map(li => {
-  const [d, l] = li.dataset.spot.split(',').map(Number);
-  const make = li.classList.contains('make');
-  const html = li.innerHTML;
-  li.insertAdjacentHTML('afterbegin', `<span class="sr">${make ? 'Make.' : 'Miss.'} </span>`);
-  return { li, html, d, l, make, id: li.id, next: li.dataset.next, year: li.dataset.year || '',
-           area: li.closest('[data-area]').dataset.area, text: li.textContent.trim() };
-});
-const makes = shots.filter(s => s.make).length;
-$('#n-all').textContent = shots.length;
-$('#n-make').textContent = makes;
-$('#n-miss').textContent = shots.length - makes;
-$('#line').textContent = `${makes} for ${shots.length}`;
-$$('.pct').forEach(n => { n.textContent = Math.round(makes / shots.length * 100) + '%'; });
-
-/* ---------- a high school half court, in feet ---------- */
-const HALF = 42, SIDE = 25, APRON = 5, RIM = 5.25, ARC = 19.75;
-let svg, current = null, show = 'all', raf = 0;
-// d = feet from the baseline, l = feet left or right of the hoop
-const at = (d, l) => tall.matches ? [l + SIDE, HALF - d] : [HALF - d, l + SIDE];
-const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + at(...p).map(n => n.toFixed(2)).join(' ')).join('');
-const arc = (cd, cl, r, a, b, n = 48) => Array.from({ length: n + 1 }, (_, i) => {
-  const t = (a + (b - a) * i / n) * Math.PI / 180;
-  return [cd + r * Math.cos(t), cl + r * Math.sin(t)];
-});
-
-function draw() {
-  const box = $('#court');
-  box.replaceChildren();
-  const v = tall.matches;
-  svg = S('svg', { viewBox: v ? `-1.5 -.6 ${SIDE * 2 + 3} ${HALF + APRON + .6}` : `0 -1.4 ${HALF + APRON} ${SIDE * 2 + 2.8}`,
-                   role: 'group', 'aria-label': 'Shot chart. Use the arrow keys to move between shots.' }, box);
-  const inside = [[0, -ARC], ...arc(RIM, 0, ARC, -90, 90), [0, ARC]];
-  const far = v ? HALF : 140;
-
-  // floor outside the arc is a shade darker, the lane is painted
-  S('path', { d: path([[0, -SIDE], [far, -SIDE], [far, SIDE], [0, SIDE]]) + 'Z' + path(inside) + 'Z', fill: 'var(--floor-2)', 'fill-rule': 'evenodd' }, svg);
-  S('path', { d: path([[0, -6], [19, -6], [19, 6], [0, 6]]) + 'Z', fill: 'var(--paint)' }, svg);
-  const line = pts => S('path', { d: path(pts), class: 'ln' }, svg);
-  line([[far, -SIDE], [0, -SIDE], [0, SIDE], [far, SIDE]]);
-  line([[HALF, -SIDE], [HALF, SIDE]]);
-  line(v ? arc(HALF, 0, 6, 90, 270) : arc(HALF, 0, 6, 0, 360));
-  line(inside);
-  line([[0, -6], [19, -6], [19, 6], [0, 6]]);
-  line(arc(19, 0, 6, -90, 90));
-  S('path', { d: path(arc(19, 0, 6, 90, 270)), class: 'ln', 'stroke-dasharray': '1.2 1.2' }, svg);
-  line([[4, -3], [4, 3]]).setAttribute('stroke-width', '.45');
-  for (const m of [7, 8, 11, 14]) for (const s of [-1, 1]) line([[m, 6 * s], [m, 6.7 * s]]);
-  line([[4, 0], [RIM - .75, 0]]);
-  const [rx, ry] = at(RIM, 0);
-  S('circle', { cx: rx, cy: ry, r: .75, class: 'ln', style: 'stroke-width:.3' }, svg);
-
-  // painted along the baseline
-  const [bx, by] = at(-APRON / 2, 0);
-  const base = S('text', { x: bx, y: by, class: 'base', 'aria-hidden': 'true', 'font-size': 5 }, svg);
-  base.textContent = 'CLASS OF 2029';
-  if (!v) base.setAttribute('transform', `rotate(90 ${bx} ${by})`);
-
-  const zones = { Policy: [27.5, -21.5], Health: [37, -12.5], Basketball: v ? [32.6, 3.6] : [32.6, 6.4], Building: [37, 13.5], School: [20.8, 21.7] };
-  for (const z in zones) {
-    const [x, y] = at(...zones[z]);
-    S('text', { x, y, class: 'zone', 'data-zone': z, 'aria-hidden': 'true' }, svg).textContent = z;
-  }
-
-  S('path', { class: 'pass', id: 'pass', d: '' }, svg);
-  shots.forEach((s, i) => {
-    const [x, y] = at(s.d, s.l);
-    const g = S('g', { class: `shot ${s.make ? 'make' : 'miss'}`, transform: `translate(${x} ${y})`, role: 'button', tabindex: -1,
-                       'aria-label': `${s.make ? 'Make' : 'Miss'}, ${s.area}. ${s.text.replace(/^(Make|Miss)\.\s*/, '')}` }, svg);
-    S('circle', { class: 'halo', r: 1.75 }, g);
-    const m = S('g', { class: 'm' }, g);
-    if (s.make) S('circle', { class: 'd', r: .92 }, m);
-    else S('path', { d: 'M-.72 -.72L.72 .72M.72 -.72L-.72 .72' }, m);
-    g.addEventListener('keydown', e => {
-      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-      if (step) { e.preventDefault(); move(step, true); }
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(s, true); }
-    });
-    s.el = g;
+/* ---------- the timeline comes from the list in #list ---------- */
+const stops = [], years = [];
+for (const part of $$('#list section')) {
+  const year = $('h3', part).textContent;
+  $$('li', part).forEach((li, i) => {
+    const ok = li.classList.contains('yes'), last = stops[stops.length - 1];
+    const x = !last ? 0 : i ? last.x + .78 : Math.max(last.x + 1.7, years[years.length - 1].x + 3.1);
+    if (!i) years.push({ label: year, x: x - .42, y: .06 });
+    stops.push({ x, ok, y: (ok ? 1 : -1) * (+li.dataset.size || .42), year, when: li.dataset.when || year, tag: li.dataset.tag, html: li.innerHTML });
+    li.insertAdjacentHTML('afterbegin', `<span class="sr">${ok ? 'Worked.' : "Didn't work."} </span>`);
   });
-  paint();
 }
 
-/* the nearest shot takes the click, so small dots are still easy to hit on a phone */
-function nearest(e) {
-  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
-  let best = null, dist = 3.2;
-  for (const s of shots) {
-    if (hidden(s)) continue;
-    const [x, y] = at(s.d, s.l), r = Math.hypot(x - p.x, y - p.y);
-    if (r < dist) { best = s; dist = r; }
+let scene = Scene;
+const court = [{ x: 0, z: 1.4 }, { x: -1.5, z: 1.35 }, { x: 1.35, z: .9 }, { x: .5, z: 2.2 }, { x: -2.1, z: .15 }];
+if (scene) {
+  // the letters TJ are made from the page's font, so wait for it, but not forever
+  const font = document.fonts?.load('900 260px Anybody', 'TJ@0123456789');
+  Promise.race([font, new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(() => {
+    try { scene.init(court, { stops, years, end: stops[stops.length - 1].x }); scene.ready(); } catch (e) { console.warn(e); root.classList.add('no-gl'); }
+  });
+  $('#more').open = false;
+}
+
+/* ---------- the opening: my work, my face, or your hand ---------- */
+const top = { mode: 'mix', from: 'top-tj', to: 'top-tj', m: 1, next: null, wait: 0, paused: still.matches, hover: false };
+const jumps = $$('#jumps a'), order = jumps.map(a => a.dataset.top);
+const turnInto = k => { if (k === top.to && top.m < 1) { top.next = null; return; } if (k !== top.to || top.m < 1) top.next = k; };
+const mark = () => jumps.forEach(a => a.classList.toggle('on', top.mode === 'mix' && a.dataset.top === (top.next || top.to)));
+function setMode(mode) {
+  top.mode = mode; root.dataset.mode = mode;
+  $$('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== mode; });
+  if (mode !== 'hand') Hand.stop();
+  if (mode === 'mix') { top.wait = 0; turnInto(order.includes(top.to) ? top.to : order[0]); }
+  if (mode === 'hand') turnInto(Hand.on ? 'live' : 'top-hand');
+  if (mode === 'face') {
+    if (scene.has('face')) turnInto('face');
+    else fetch('face.json').then(r => r.ok ? r.json() : Promise.reject()).then(d => { scene.face(d); if (top.mode === 'face') turnInto('face'); })
+      .catch(() => { $('#face-says').textContent = "My face didn't load. Try again in a second."; });
   }
-  return best;
+  mark(); scene?.ready?.();
 }
-const hidden = s => show !== 'all' && (show === 'make') !== s.make;
-const live = () => shots.filter(s => !hidden(s));
+$$('#modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('#face-says').textContent = touch.matches ? 'Drag me around.' : 'Move your cursor. I look at it.';
+jumps.forEach(a => {
+  const look = () => { top.hover = true; turnInto(a.dataset.top); mark(); }, away = () => { top.hover = false; top.wait = 0; };
+  a.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') look(); }); a.addEventListener('pointerleave', away);
+  a.addEventListener('focus', () => { if (a.matches(':focus-visible')) look(); }); a.addEventListener('blur', away);
+});
+const pause = $('#pause'), setPause = p => { top.paused = p; pause.classList.toggle('off', p); pause.setAttribute('aria-label', p ? 'Keep changing shapes' : 'Stop changing shapes'); };
+pause.onclick = () => setPause(!top.paused);
+setPause(top.paused);
 
-function paint() {
-  for (const s of shots) {
-    s.el.classList.toggle('off', hidden(s));
-    s.el.classList.toggle('on', s === current);
-    s.el.setAttribute('tabindex', s === current ? 0 : -1);
-    s.el.setAttribute('aria-pressed', s === current);
-  }
-  $$('.zone').forEach(z => z.classList.toggle('on', !!current && z.dataset.zone === current.area));
-  // the miss that turned into a make
-  const from = shots.find(s => s.next), to = from && shots.find(s => s.id === from.next);
-  const linked = from && (current === from || current === to);
-  $('#pass').setAttribute('d', linked ? path([[from.d, from.l], [to.d, to.l]]) : '');
-}
-
-function pick(s, shoot) {
-  current = s;
-  const call = $('#call');
-  call.innerHTML = `<span class="tag">${s.make ? 'Make' : 'Miss'}, ${s.area.toLowerCase()}${s.year ? ', ' + s.year : ''}</span>${s.html}`;
-  const other = s.next ? shots.find(x => x.id === s.next) : s.id && shots.find(x => x.next === s.id);
-  if (other) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 're';
-    b.textContent = s.next ? 'Got the rebound' : 'See the miss it came from';
-    b.onclick = () => { if (hidden(other)) filter('all'); pick(other, true); };
-    call.append(document.createElement('br'), b);
-  }
-  paint();
-  if (shoot) fly(s);
-}
-function move(step, focus) {
-  const l = live(), i = l.indexOf(current);
-  const s = l[(i + step + l.length) % l.length];
-  pick(s, true);
-  if (focus) s.el.focus();
-}
-function filter(f) {
-  show = f;
-  $$('.filter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.show === f));
-  if (current && hidden(current)) pick(live()[0], false); else paint();
-}
-
-/* seen from above, a ball gets bigger on the way up and smaller on the way down */
-function fly(s) {
-  cancelAnimationFrame(raf);
-  $$('.ball,.ring', svg).forEach(n => n.remove());
-  if (still.matches) return;
-  const [x0, y0] = at(s.d, s.l), [x1, y1] = at(RIM, 0);
-  const [x2, y2] = at(RIM + 4 + (s.d % 3), (s.l > 0 ? -1 : 1) * (4 + (s.d % 4)));
-  const far = Math.hypot(x1 - x0, y1 - y0), T = 420 + far * 17, B = 480;
-  const ball = S('circle', { class: 'ball', r: .8 }, svg);
-  const t0 = performance.now();
-  let ring;
-  const frame = now => {
-    const t = now - t0;
-    if (t < T) {
-      const k = Math.max(0, t / T);
-      ball.setAttribute('cx', x0 + (x1 - x0) * k); ball.setAttribute('cy', y0 + (y1 - y0) * k);
-      ball.setAttribute('r', .75 + Math.sin(k * Math.PI) * (.6 + far * .035));
-    } else if (t < T + B) {
-      const k = (t - T) / B;
-      if (s.make) {
-        ring ||= S('circle', { class: 'ring', cx: x1, cy: y1 }, svg);
-        ring.setAttribute('r', .8 + k * 2.6); ring.style.opacity = 1 - k;
-        ball.setAttribute('cx', x1); ball.setAttribute('cy', y1);
-        ball.setAttribute('r', Math.max(0, .7 - k * 1.6));
-      } else {
-        ball.setAttribute('cx', x1 + (x2 - x1) * k); ball.setAttribute('cy', y1 + (y2 - y1) * k);
-        ball.setAttribute('r', .75 + Math.sin(k * Math.PI) * .45);
-        ball.style.opacity = k < .6 ? 1 : 1 - (k - .6) / .4;
-      }
-    } else { ball.remove(); ring?.remove(); return; }
-    raf = requestAnimationFrame(frame);
+/* ---------- scrolling turns one shape into the next ---------- */
+if (scene) {
+  const parts = $$('[data-shape]'), names = parts.map(p => p.dataset.shape);
+  let want = 0, now = 0;
+  const read = () => {
+    const h = innerHeight; want = 0;
+    root.classList.toggle('down', scrollY > h * .5);
+    parts.forEach((p, i) => { if (i) { const t = clamp((h * .95 - p.getBoundingClientRect().top) / (h * .75)); if (t > 0) want = i - 1 + t; } });
   };
-  raf = requestAnimationFrame(frame);
-}
-
-draw();
-tall.addEventListener('change', draw);
-const court = $('#court');
-court.addEventListener('click', e => { const s = nearest(e); if (s) pick(s, true); });
-court.addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse') return;
-  const n = nearest(e);
-  court.style.cursor = n ? 'pointer' : '';
-  shots.forEach(s => s.el.classList.toggle('hot', s === n && s !== current));
-});
-$('#prev').onclick = () => move(-1);
-$('#next').onclick = () => move(1);
-$$('.filter button').forEach(b => b.onclick = () => filter(b.dataset.show));
-pick(shots.find(s => s.id === 'sb707') || shots[0], false);
-setTimeout(() => current && fly(current), 700);
-
-/* ---------- votes, one dot each ---------- */
-function chamber(id, n, rows) {
-  const el = $(id), r0 = 46, gap = 13, R = r0 + gap * (rows - 1), pad = 7;
-  el.setAttribute('viewBox', `${-R - pad} ${-R - pad} ${2 * (R + pad)} ${R + pad * 2}`);
-  const radii = Array.from({ length: rows }, (_, i) => r0 + gap * i), sum = radii.reduce((a, b) => a + b);
-  let left = n;
-  radii.forEach((r, i) => {
-    const k = i === rows - 1 ? left : Math.round(n * r / sum);
-    left -= k;
-    for (let j = 0; j < k; j++) {
-      const a = Math.PI * (j / (k - 1));
-      S('circle', { cx: (-r * Math.cos(a)).toFixed(1), cy: (-r * Math.sin(a)).toFixed(1), r: 4.7 }, el);
+  // the shape at the top goes in whatever space the words leave: beside them on a big screen, above them on a phone
+  const place = () => {
+    const stage = $('.time').getBoundingClientRect(); scene.band($('.head').getBoundingClientRect().bottom - stage.top, $('.foot').getBoundingClientRect().top - stage.top);
+    const nav = $('.hero nav').getBoundingClientRect(), box = $('.start').getBoundingClientRect(), name = $('h1').getBoundingClientRect(), up = scrollY, W = innerWidth;
+    if (W >= 900) { const y1 = name.top + up - 14, x0 = box.right + 10; scene.fit((x0 + W) / 2, y1 / 2 + 8, (W - x0) / 2, y1 / 2 - 18); }
+    else { const y0 = nav.bottom + up, h = Math.max(176, box.top + up - y0); scene.fit(W / 2, y0 + h / 2 - 4, W / 2 - 8, h / 2 - 2); }
+  };
+  addEventListener('resize', place);
+  const real = i => i === 0 ? top.to : names[i] === 'hand' && Hand.on ? 'live' : names[i];
+  addEventListener('scroll', read, { passive: true }); addEventListener('resize', read);
+  read(); now = want;
+  scene.ready = place;
+  scene.hooks.push(dt => {
+    // the opening changes by itself every few seconds
+    if (top.m < 1) top.m = still.matches ? 1 : Math.min(1, top.m + dt / (want > .02 ? .4 : 1.5));
+    if (top.m === 1) {
+      if (top.next && scene.has(top.next)) { top.from = top.to; top.to = top.next; top.next = null; top.m = 0; top.wait = 0; mark(); }
+      else if (top.mode === 'mix' && now < .02 && !top.paused && !top.hover && (top.wait += dt) > 4.2) { turnInto(order[(order.indexOf(top.to) + 1) % order.length]); mark(); }
     }
+    const goal = top.m < 1 && now === 0 ? 0 : want;
+    now += (goal - now) * (still.matches ? 1 : 1 - Math.exp(-dt * 9));
+    if (Math.abs(goal - now) < .002) now = goal;
+    if (now === 0) scene.show(top.from, top.to, top.m);
+    else { const i = Math.min(names.length - 2, Math.floor(now)); scene.show(real(i), real(i + 1), now - i); }
+    Hand.step(dt, performance.now());
   });
+
+  /* ---------- the points move out of the way, and you can grab the shape ---------- */
+  let drag = null;
+  const words = 'a,button,input,summary,p,h1,h2,h3,li,dt,dd,.box,.more,.also', onLine = () => scene.state.to === 'line' && scene.state.mix > .9 || scene.state.from === 'line' && scene.state.mix < .1;
+  addEventListener('pointermove', e => {
+    if (Hand.on && e.pointerType === 'mouse' && root.classList.contains('hand-seen')) return;
+    if (e.pointerType === 'mouse' || drag) scene.pointer(e.clientX, e.clientY, true);
+    if (!drag) return;
+    const dt = Math.max(.008, (e.timeStamp - drag.t) / 1000), dx = e.clientX - drag.x;
+    drag.moved += Math.abs(dx) + Math.abs(e.clientY - drag.y);
+    if (drag.line) line.slide(-dx / scene.unit, dt); else scene.spin(dx, e.pointerType === 'mouse' ? e.clientY - drag.y : 0, dt);
+    Object.assign(drag, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+  });
+  addEventListener('pointerdown', e => {
+    if (e.button || e.target.closest(words)) return;
+    drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: 0, line: onLine() && !!e.target.closest('.time') };
+    if (!drag.line) scene.grab(true);
+    scene.pointer(e.clientX, e.clientY, true); scene.burst(e.clientX, e.clientY, .8);
+    root.classList.add('grabbing');
+  });
+  const drop = e => {
+    if (e.pointerType !== 'mouse') scene.pointer(e.clientX, e.clientY, false);
+    if (!drag) return;
+    const d = drag; drag = null; scene.grab(false); root.classList.remove('grabbing');
+    if (d.line) line.settle();
+    // a click on the shape itself goes to that project
+    else if (e.type === 'pointerup' && d.moved < 6 && scrollY < innerHeight * .3 && top.mode === 'mix') {
+      const q = scene.room(top.to), W = innerWidth, H = innerHeight, x = (q.x / q.w + 1) / 2 * W, y = (1 - q.y / q.h) / 2 * H;
+      if (Math.hypot(e.clientX - x, e.clientY - y) < q.size / q.h * H * .6) jumps.find(a => a.dataset.top === top.to)?.click();
+    }
+  };
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+  root.addEventListener('pointerleave', () => scene.pointer(innerWidth / 2, innerHeight / 2, false));
 }
-chamber('#senate', 40, 3);
-chamber('#house', 97, 5);
+
+/* ---------- the timeline ---------- */
+const line = (() => {
+  const stage = $('.time'), range = $('#range'), card = $('#card'), tags = $('#tags'), { state } = scene || { state: {} }, end = stops[stops.length - 1].x;
+  let i = 0, goal = 0, speed = 0, held = false, met = false, quiet = 0, ease = 5, wide = null;
+  range.max = stops.length - 1;
+  $('#years').innerHTML = years.map(y => {
+    const own = stops.map((s, n) => n).filter(n => stops[n].year === y.label), mid = (own[0] + own[own.length - 1]) / 2;
+    return `<span style="left:${mid / (stops.length - 1) * 100}%"><i>20</i>${y.label.slice(2)}</span>`;
+  }).join('');
+  const labels = stops.map((s, n) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.tabIndex = -1; b.className = s.ok ? 'up' : 'down'; b.textContent = s.tag; b.onclick = () => go(n, true);
+    tags.append(b); return b;
+  });
+  function go(n, loud) {
+    i = clamp(n, 0, stops.length - 1); const s = stops[i];
+    goal = s.x; range.value = i;
+    range.setAttribute('aria-valuetext', `${s.when}, ${i + 1} of ${stops.length}`);
+    range.style.setProperty('--at', i / (stops.length - 1) * 100 + '%');
+    card.className = 'card ' + (s.ok ? 'up' : 'down');
+    card.innerHTML = `<b>${s.when}</b><p><span class="sr">${s.ok ? 'Worked.' : "Didn't work."} </span>${s.html}</p>`;
+    $('#prev').disabled = i === 0; $('#next').disabled = i === stops.length - 1;
+    labels.forEach((l, k) => l.classList.toggle('on', k === i)); wide = null;
+    if (loud && scene) { const p = scene.spot(s.x, s.y); if (p) scene.burst(...p, .7); }
+  }
+  const nearest = x => stops.reduce((b, s, n) => Math.abs(s.x - x) < Math.abs(stops[b].x - x) ? n : b, 0);
+  range.addEventListener('input', () => { ease = 5; go(+range.value); });
+  $('#prev').onclick = () => { ease = 5; go(i - 1, true); }; $('#next').onclick = () => { ease = 5; go(i + 1, true); };
+  const api = {
+    slide(dx, dt) { held = true; state.pan = clamp(state.pan + dx, -.5, end + .5); speed = clamp(dx / dt, -14, 14); const n = nearest(state.pan); if (n !== i) go(n); },
+    settle() { held = false; ease = 5; go(nearest(state.pan + speed * .22)); speed = 0; },
+  };
+  $('.time').addEventListener('wheel', e => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault(); api.slide(e.deltaX / (scene?.unit || 200), 1); speed = 0; clearTimeout(quiet); quiet = setTimeout(api.settle, 140);
+  }, { passive: false });
+  scene?.hooks.push(dt => {
+    const seen = state.to === 'line' ? state.mix : state.from === 'line' ? 1 - state.mix : 0;
+    // first time you get here it runs back from now to 2021
+    if (!met && seen > .3) { met = true; if (!still.matches && i === 0) { state.pan = end; ease = 1.7; } }
+    if (!held) state.pan += (goal - state.pan) * (still.matches ? 1 : 1 - Math.exp(-dt * ease));
+    // gone once the pinned part scrolls away
+    const show = clamp((seen - .85) / .15) * clamp((stage.getBoundingClientRect().bottom / innerHeight - .7) / .25);
+    tags.style.opacity = show; tags.style.visibility = show ? 'visible' : 'hidden';
+    if (!show) return;
+    if (!wide) { labels.forEach(l => { l.hidden = false; }); wide = labels.map(l => l.offsetWidth); }
+    const reach = innerWidth < 900 ? 1.2 : 3.4, [cx] = scene.spot(stops[i].x, stops[i].y);
+    stops.forEach((s, n) => {
+      const far = Math.abs(s.x - state.pan), l = labels[n];
+      if (far > reach) { l.hidden = true; return; }
+      const [x, y] = scene.spot(s.x, s.y + (s.ok ? .2 : -.2));
+      // the one you picked wins if two would overlap
+      if (n !== i && s.ok === stops[i].ok && Math.abs(x - cx) < (wide[n] + wide[i]) / 2) { l.hidden = true; return; }
+      l.hidden = false; l.style.opacity = n === i ? 1 : clamp((reach - far) / reach) * .85;
+      l.style.transform = `translate(${x}px,${y}px) translate(-50%,${s.ok ? '-100%' : '0'})`;
+    });
+  });
+  go(0);
+  return api;
+})();
+
+/* ---------- your hand ---------- */
+{
+  const says = { asking: 'Your browser is asking about the camera.', loading: 'Loading the hand tracker. It\'s about 13 MB, so give it a second.', looking: 'Hold one hand up to the camera.', tracking: 'Your finger is the cursor now. Hold still on something to click it.' };
+  const wrong = { secure: "Your browser won't share the camera with this page.", blocked: "The camera's blocked for this page. Allow it in your browser and try again.", none: "I couldn't find a camera on this device.", busy: 'Something else is using your camera.', load: "The hand tracker didn't load. Try again." };
+  const text = $$('[data-cam=says]'), first = text.map(t => t.textContent), buttons = $$('[data-cam=turn]'), chip = $('#chip');
+  Hand.listen((state, why) => {
+    const live = state === 'looking' || state === 'tracking';
+    root.classList.toggle('hand-seen', state === 'tracking'); chip.hidden = !live;
+    text.forEach((t, i) => { t.textContent = state === 'off' ? first[i] : state === 'error' ? wrong[why] : says[state]; });
+    buttons.forEach(b => { b.textContent = live ? 'Turn off the camera' : 'Turn on the camera'; b.disabled = state === 'asking' || state === 'loading'; });
+    scene.ready();
+    if (live && top.mode !== 'hand') setMode('hand');
+    if (top.mode === 'hand') turnInto(live ? 'live' : 'top-hand');
+  });
+  buttons.forEach(b => b.onclick = () => Hand.on ? Hand.stop() : Hand.start());
+  $('#chip button').onclick = () => Hand.stop();
+}
+
+/* ---------- letters in my name get wide where the cursor is ---------- */
+{
+  const words = $$('h1 .word').map(w => $$('i', w)), wide = matchMedia('(min-width: 900px)');
+  const base = i => 'iI'.includes(i.textContent) ? .6 : 1;
+  let mx = null, raf = 0, t = 0;
+  const all = $$('h1 i').map(el => ({ el, w: 82 }));
+  const step = () => {
+    raf = 0; t += 1 / 60;
+    const boxes = all.map(l => l.el.getBoundingClientRect());
+    if (boxes[0].bottom < 0 || boxes[0].top > innerHeight) return;
+    const reach = innerWidth * (wide.matches ? .16 : .26);
+    const groups = wide.matches ? [all] : words.map(w => all.filter(l => w.includes(l.el)));
+    for (const g of groups) {
+      const pull = g.map(l => {
+        const b = boxes[all.indexOf(l)], c = b.left + b.width / 2, at = mx ?? innerWidth * (.5 + .55 * Math.sin(t * .7));
+        return Math.exp(-(((c - at) / reach) ** 2)) * base(l.el);
+      });
+      const mean = pull.reduce((a, b) => a + b) / g.length;
+      g.forEach((l, i) => { l.w += (clamp(82 + (pull[i] - mean) * 74, 50, 150) - l.w) * .12; l.el.style.setProperty('--w', l.w.toFixed(1)); });
+    }
+    raf = requestAnimationFrame(step);
+  };
+  const go = () => { if (!still.matches) raf ||= requestAnimationFrame(step); };
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !root.classList.contains('hand-seen')) mx = e.clientX; });
+  root.addEventListener('pointerleave', () => { mx = null; });
+  Hand.move = (x, y, seen) => { mx = seen ? x : null; scene?.pointer(x, y, seen); };
+  addEventListener('scroll', go, { passive: true });
+  document.fonts.ready.then(go);
+}
 
 /* ---------- easy test, hard test ---------- */
-const N = 120, order = Array.from({ length: N }, (_, i) => i);
-for (let i = N - 1, seed = 5; i > 0; i--) {
-  seed = (seed * 16807) % 2147483647;
-  const j = seed % (i + 1);
-  [order[i], order[j]] = [order[j], order[i]];
-}
-const isTest = new Set(order.slice(0, 30));
-const cells = test => Array.from({ length: N }, (_, i) => `<i${test(i) ? ' class="t"' : ''}></i>`).join('');
-$('#mixed').innerHTML = cells(i => isTest.has(i));
-$('#split').innerHTML = cells(i => i % 24 >= 18);
-
-/* ---------- 537 offices, 498 with a tour page ---------- */
-function offices() {
-  const el = $('#offices'), w = el.clientWidth || 1000;
-  const cols = w > 900 ? 60 : w > 560 ? 40 : 24, u = 12, size = 9.4;
-  const rows = Math.ceil(537 / cols);
-  el.setAttribute('viewBox', `0 0 ${cols * u - (u - size)} ${rows * u - (u - size)}`);
-  el.innerHTML = Array.from({ length: 537 }, (_, i) => {
-    const x = (i % cols) * u, y = Math.floor(i / cols) * u;
-    return i < 498 ? `<rect x="${x}" y="${y}" width="${size}" height="${size}"/>`
-                   : `<rect class="no" x="${x + .75}" y="${y + .75}" width="${size - 1.5}" height="${size - 1.5}"/>`;
-  }).join('');
-}
-const watch = new ResizeObserver(offices);
-watch.observe($('#offices'));
+const results = [
+  '<strong>My model beat KDRI.</strong> Old and new transplants are shuffled together, so it gets to learn from the same years it\'s tested on.',
+  '<strong>No better than KDRI.</strong> It learns from the past and has to predict 2020 and later. This is the one that counts, since a real doctor is always predicting the future.'];
+const test = n => {
+  $('#result').innerHTML = results[n];
+  $$('#tests button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.test === n));
+  if (scene) scene.state.alt = n;
+};
+$$('#tests button').forEach(b => b.onclick = () => test(+b.dataset.test));
+test(0);
 
 /* ---------- hold still to click, like AdaptCursor does ---------- */
-const pad = $('#pad'), how = $('#how'), HOLD = 900;
-const touch = matchMedia('(hover: none)').matches;
-const start = touch ? 'Press and hold a dot. No tapping.' : "Hold your cursor still on a dot. Don't click.";
-how.textContent = start;
-const spots = [[17, 27], [47, 48], [82, 24], [27, 68], [76, 68]];
-const dots = spots.map(([x, y], i) => {
-  const b = document.createElement('button');
-  b.type = 'button'; b.className = 'dot'; b.style.left = x + '%'; b.style.top = y + '%';
-  b.setAttribute('aria-label', `Dot ${i + 1} of ${spots.length}`);
-  b.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="38"/><circle class="fill" cx="50" cy="50" r="46" pathLength="100"/><path class="tick" d="M33 52l12 12 23-26"/></svg>';
-  let t0 = 0, id = 0;
-  const ring = $('.fill', b);
-  const stop = () => { cancelAnimationFrame(id); id = 0; if (!b.classList.contains('done')) ring.style.strokeDashoffset = 100; };
-  const tick = now => {
-    const k = Math.min(1, (now - t0) / HOLD);
-    ring.style.strokeDashoffset = 100 - k * 100;
-    if (k < 1) id = requestAnimationFrame(tick); else finish(b);
+{
+  const pad = $('#pad'), how = $('#how'), HOLD = 900;
+  const start = touch.matches ? 'Press and hold a dot. No tapping.' : "Hold your cursor still on a dot. Don't click.";
+  how.textContent = start;
+  const spots = [[14, 22], [84, 16], [22, 74], [84, 62], [50, 46]];
+  const dots = spots.map(([x, y], i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'dot'; b.style.left = x + '%'; b.style.top = y + '%';
+    b.setAttribute('aria-label', `Dot ${i + 1} of ${spots.length}`);
+    b.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="34"/><circle class="fill" cx="50" cy="50" r="44" pathLength="100"/><path class="tick" d="M34 52l11 11 22-25"/></svg>';
+    let t0 = 0, id = 0;
+    const ring = $('.fill', b), done = () => b.classList.contains('done');
+    const stop = () => { cancelAnimationFrame(id); id = 0; if (!done()) ring.style.strokeDashoffset = 100; };
+    const tick = now => {
+      const k = clamp((now - t0) / HOLD);
+      ring.style.strokeDashoffset = 100 - k * 100;
+      if (k < 1) id = requestAnimationFrame(tick); else finish(b);
+    };
+    const go = () => { if (id || done()) return; t0 = performance.now(); id = requestAnimationFrame(tick); };
+    b.dwell = () => { if (!done()) { ring.style.strokeDashoffset = 0; finish(b); } };
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(); });
+    b.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') go(); });
+    for (const n of ['pointerleave', 'pointerup', 'pointercancel']) b.addEventListener(n, e => { if (n !== 'pointerup' || e.pointerType !== 'mouse') stop(); });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.dwell(); } });
+    pad.append(b);
+    return b;
+  });
+  const finish = b => {
+    b.classList.add('done');
+    const r = b.getBoundingClientRect(), n = dots.filter(d => d.classList.contains('done')).length;
+    scene?.burst(r.left + r.width / 2, r.top + r.height / 2, 1.3);
+    how.textContent = n < dots.length ? `${n} of ${dots.length}` : "That's the whole idea.";
+    if (n === dots.length) setTimeout(() => {
+      dots.forEach(d => { d.classList.remove('done'); $('.fill', d).style.strokeDashoffset = 100; });
+      how.textContent = start;
+    }, 3200);
   };
-  const go = () => { if (id || b.classList.contains('done')) return; t0 = performance.now(); id = requestAnimationFrame(tick); };
-  b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(); });
-  b.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') go(); });
-  for (const e of ['pointerleave', 'pointerup', 'pointercancel']) b.addEventListener(e, ev => { if (e !== 'pointerup' || ev.pointerType !== 'mouse') stop(); });
-  b.addEventListener('contextmenu', e => e.preventDefault());
-  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!b.classList.contains('done')) { ring.style.strokeDashoffset = 0; finish(b); } } });
-  pad.append(b);
-  return b;
-});
-function finish(b) {
-  b.classList.add('done');
-  const n = dots.filter(d => d.classList.contains('done')).length;
-  how.textContent = n < dots.length ? `${n} of ${dots.length}` : "That's the whole idea.";
-  if (n === dots.length) setTimeout(() => {
-    dots.forEach(d => { d.classList.remove('done'); $('.fill', d).style.strokeDashoffset = 100; });
-    how.textContent = start;
-  }, 3200);
 }
+
+/* ---------- one hoop ---------- */
+if (scene) {
+  const g = scene.game, hold = $('#hold'), bar = $('#bar'), zone = $('#zone'), call = $('#call');
+  let i = 0, made = 0, took = 0, t0 = 0, raf = 0, busy = false, aim;
+  const line = s => {
+    const far = Math.hypot(s.x, s.z);
+    aim = { at: .5 + far * .115, w: .085 - far * .01 };
+    zone.style.left = (aim.at - aim.w) * 100 + '%'; zone.style.width = aim.w * 200 + '%';
+  };
+  const nextSpot = () => { if (g.shot) { g.shot = null; g.trail = []; } if (g.next) { g.spot = g.next; g.next = null; } };
+  const fill = v => { bar.style.transform = `scaleX(${v})`; g.charge = v; };
+  const grow = now => { const v = clamp((now - t0) / 1050); fill(v); if (v < 1) raf = requestAnimationFrame(grow); else up(); };
+  const down = () => {
+    if (busy || t0) return;
+    nextSpot(); t0 = performance.now(); hold.classList.add('down'); raf = requestAnimationFrame(grow);
+  };
+  const up = () => {
+    if (!t0) return;
+    cancelAnimationFrame(raf);
+    const v = clamp((performance.now() - t0) / 1050), off = v - aim.at, make = Math.abs(off) <= aim.w;
+    t0 = 0; hold.classList.remove('down'); busy = true; i = (i + 1) % court.length; g.next = court[i];
+    scene.shoot({ make, off }, () => {
+      took++; if (make) made++;
+      call.textContent = `${make ? 'Good.' : off < 0 ? 'Short.' : 'Long.'} You're ${made} for ${took}.`;
+      busy = false; line(court[i]); setTimeout(() => { if (!t0) fill(0); }, 250); if (still.matches) nextSpot();
+    });
+  };
+  hold.addEventListener('pointerdown', e => { if (!e.button) { hold.setPointerCapture(e.pointerId); down(); } });
+  hold.addEventListener('pointerup', up); hold.addEventListener('pointercancel', up);
+  hold.addEventListener('contextmenu', e => e.preventDefault());
+  hold.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) down(); } });
+  hold.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); up(); } });
+  hold.addEventListener('blur', up);
+  // your hand can't press, so holding still on the button takes the shot
+  hold.dwell = () => { down(); setTimeout(up, 1050 * (aim.at + (Math.random() - .5) * .2)); };
+  g.spot = court[0]; line(court[0]);
+}
+setMode('mix');
 }
