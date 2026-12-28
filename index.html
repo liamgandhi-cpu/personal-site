@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Liam Gandhi</title>
-<meta name="description" content="Liam Gandhi is a sophomore at Thomas Jefferson High School for Science and Technology. Kidney transplant research, health policy, software, and point guard. Every make and every miss, and you can take the same shots.">
+<meta name="description" content="Liam Gandhi is a sophomore at Thomas Jefferson High School for Science and Technology. Kidney transplant research, health policy, software, and varsity basketball.">
 <link rel="canonical" href="https://liamgandhi.com/">
 <meta property="og:title" content="Liam Gandhi">
-<meta property="og:description" content="Kidney transplant research, health policy, software, and point guard. Every make and every miss, and you can take the same shots.">
+<meta property="og:description" content="Sophomore at TJ. Kidney transplant research, health policy, software, and varsity basketball.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://liamgandhi.com/">
 <meta property="og:image" content="https://liamgandhi.com/og.png">
-<meta property="og:image:alt" content="A basketball made of red and white points of light on black, with the name Liam Gandhi">
+<meta property="og:image:alt" content="The letters TJ made of red and white points of light on black, with the name Liam Gandhi">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0a0c">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -21,25 +21,62 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"Liam Gandhi","url":"https://liamgandhi.com/","affiliation":{"@type":"HighSchool","name":"Thomas Jefferson High School for Science and Technology"},"sameAs":["https://www.linkedin.com/in/liamgandhi1","https://github.com/liamgandhi-cpu"]}
 </script>
-<noscript><style>.game,.hint,.pick,.stage,nav a[href="#shoot"]{display:none!important}</style></noscript>
+<noscript><style>.play,.pick,.stage,.shot,.stick,[data-cam]{display:none!important}</style></noscript>
 </head>
 <body>
-<a class="skip" href="#work">Skip to my work</a>
+<a class="skip" href="#tj">Skip to my work</a>
 <canvas id="scene" aria-hidden="true"></canvas>
 
-<header class="hero" id="top" data-shape="ball">
+<header class="hero" id="top" data-shape="top">
   <nav aria-label="Main">
+    <a href="#tj">TJ</a>
     <a href="#work">Work</a>
-    <a href="#shoot">Shoot</a>
-    <a href="#record">Record</a>
+    <a href="#timeline">Timeline</a>
     <a href="#contact">Contact</a>
   </nav>
-  <p class="lede">I'm a sophomore at Thomas Jefferson High School for Science and Technology in Virginia. I do kidney transplant research, work on health policy, build software, and play point guard.</p>
-  <p class="hint">You can spin the ball.</p>
+  <div class="start">
+    <p class="lede">I'm a sophomore at Thomas Jefferson High School for Science and Technology, the #6 high school in the country. I do kidney transplant research, work on health policy, and build software.</p>
+    <div class="play">
+      <div class="pick" id="modes" role="group" aria-label="What the points turn into">
+        <button type="button" data-mode="mix" aria-pressed="true">My work</button>
+        <!-- needs face.json next to this file. take out "hidden" to turn it on -->
+        <button type="button" data-mode="face" aria-pressed="false" hidden>My face</button>
+        <button type="button" data-mode="hand" aria-pressed="false">Your hand</button>
+      </div>
+      <div class="panel jumps" id="jumps" data-panel="mix">
+        <a href="#tj" data-top="top-tj">TJ</a>
+        <a href="#kidney" data-top="top-kidney">Kidney research</a>
+        <a href="#adaptcursor" data-top="top-hand">AdaptCursor</a>
+        <a href="#capitolpass" data-top="top-capitol">CapitolPass</a>
+        <a href="#varsity" data-top="top-ball">Varsity</a>
+        <button type="button" id="pause" aria-label="Stop changing shapes"><i></i></button>
+      </div>
+      <div class="panel" data-panel="face" hidden><p id="face-says"></p></div>
+      <div class="panel" data-panel="hand" hidden>
+        <p data-cam="says" aria-live="polite">Move the points with your real hand. It uses your camera, and the video stays on your device.</p>
+        <button type="button" class="go" data-cam="turn">Turn on the camera</button>
+      </div>
+    </div>
+  </div>
   <h1><span class="sr">Liam Gandhi</span><span class="name" aria-hidden="true"><span class="word"><i>L</i><i>i</i><i>a</i><i>m</i></span><span class="word"><i>G</i><i>a</i><i>n</i><i>d</i><i>h</i><i>i</i></span></span></h1>
 </header>
 
 <main>
+  <section class="part" id="tj" data-shape="tj">
+    <div class="say">
+      <h2>I go to TJ</h2>
+      <p>It's a public school for science and technology in Alexandria, Virginia. You have to apply. I got in the same year a private school in DC turned me down.</p>
+      <div class="count">
+        <div class="r"><b>#6</b> in the country</div>
+        <div><b>#1</b> in Virginia</div>
+      </div>
+      <p class="small">That's <a href="https://www.usnews.com/education/best-high-schools/national-rankings">U.S. News for 2026&ndash;27</a>.</p>
+      <p>I'm one of two presidents of <a href="https://tjhosa.com">TJ HOSA</a>, the club for students going into health care. We have 203 members. We wrote to university professors and built one application for each lab, so 32 labs are open to our members.</p>
+      <p>I also made <a href="https://github.com/liamgandhi-cpu/tj-coursepath">TJ CoursePath</a>, which helps students here plan which classes to take.</p>
+      <p class="small art">Each dot in the ring is a HOSA member.</p>
+    </div>
+  </section>
+
 <div id="work">
 
   <section class="part" data-shape="votes">
@@ -57,15 +94,11 @@
         <a href="https://lis.virginia.gov/bill-details/20241/SB707">Read the bill</a>
         <a href="https://lis.virginia.gov/bill-details/20241/SR176/text/SR176ER">Senate Resolution 176</a>
       </p>
-      <div class="then">
-        <h3>I help run one of those clubs now</h3>
-        <p>I'm one of two presidents of <a href="https://tjhosa.com">TJ HOSA</a>. We have 203 members. We wrote to university professors and built one application for each lab, so 32 labs are open to our members.</p>
-        <p>I'm also checking if the law worked. I asked six state club offices for their numbers from before and after, and wrote up the first set I got back.</p>
-      </div>
+      <p>Now I'm checking if it worked. I asked six state club offices for their numbers from before and after, and wrote up the first set I got back.</p>
     </div>
   </section>
 
-  <section class="part flip" data-shape="kidney">
+  <section class="part flip" id="kidney" data-shape="kidney">
     <div class="say">
       <h2>How long will this kidney last?</h2>
       <p>My dad got a kidney transplant when I was a baby.</p>
@@ -75,135 +108,147 @@
         <button type="button" data-test="1" aria-pressed="false">Hard test</button>
       </div>
       <p class="result" id="result" aria-live="polite"></p>
-      <p class="small"><i class="sw"></i> Red is what the model gets tested on. It's a drawing, not data.</p>
+      <p class="small art"><i class="sw"></i> Red is what the model gets tested on. It's a drawing, not data.</p>
       <p>I've gotten help from transplant researchers at NYU Langone, the University of Maryland, and VCU.</p>
     </div>
   </section>
 
-  <section class="part hand" data-shape="hand">
+  <section class="part hand" id="adaptcursor" data-shape="hand">
     <div class="say">
       <h2>Click without clicking</h2>
       <p>AdaptCursor is a Mac app I'm building for people with motor impairments. Your webcam tracks your hand, your hand moves the cursor, and holding still clicks.</p>
       <p>It's a prototype. I haven't tested it with the people it's for yet. If you can help with that, <a href="mailto:liamgandhi@gmail.com?subject=AdaptCursor">email me</a>.</p>
+      <p class="small" data-cam="says" aria-live="polite">You can try it here with your real hand. The video stays on your device.</p>
+      <button type="button" class="go" data-cam="turn">Turn on the camera</button>
     </div>
     <div class="stage" id="pad"><p class="how" id="how" aria-live="polite">Hold your cursor still on a dot. Don't click.</p></div>
   </section>
 
-  <section class="part flip" data-shape="capitol">
+  <section class="part flip" id="capitolpass" data-shape="capitol">
     <div class="say">
       <h2>One form for 537 offices</h2>
       <p>If a teacher wants to bring a class to the US Capitol, they have to find the right form on the right office's website. I checked all of them. 498 had a tour page I could confirm, and those sat at 92 different URL paths.</p>
       <p>CapitolPass is one form instead. It looks up who represents your school, tells you which kind of tour fits your group, and tracks the request. I built it for the 2026 Congressional App Challenge.</p>
-      <p class="small"><i class="sw"></i> There's a light in the building for every office. The red ones are the 39 I couldn't confirm.</p>
+      <p class="small art"><i class="sw"></i> There's a light in the building for every office. The red ones are the 39 I couldn't confirm.</p>
       <p class="links"><a href="https://github.com/liamgandhi-cpu/capitolpass">See the code</a></p>
+    </div>
+  </section>
+
+  <section class="part court" id="varsity" data-shape="court">
+    <div class="say">
+      <h2>Varsity at TJ</h2>
+      <p>I play point guard. I made varsity as a freshman, and that year we lost a game by more than 50.</p>
+      <p>I care about the discipline more than the record. I make a vlog about it called Road to IDK.</p>
+      <div class="shot">
+        <div class="meter" aria-hidden="true"><span class="zone" id="zone"></span><span class="bar" id="bar"></span></div>
+        <button type="button" class="shoot" id="hold">Hold to shoot</button>
+        <p class="small" id="call" aria-live="polite">Let go in the red.</p>
+      </div>
     </div>
   </section>
 
   <section class="also">
     <h2>Also</h2>
     <dl>
-      <div><dt>Point guard</dt><dd>Varsity at TJ. I make a vlog about it called Road to IDK.</dd></div>
       <div><dt>House intern</dt><dd>Summer 2026 with Congressman Suhas Subramanyam. I wrote weekly memos on bills headed to the floor.</dd></div>
       <div><dt><a href="https://www.ycombinator.com/companies/frizzle">Frizzle</a></dt><dd>Growth intern. It reads handwritten math from a photo and shows teachers where each student went wrong.</dd></div>
       <div><dt><a href="https://crammed.app">Crammed</a></dt><dd>An AI planner I made for students. It syncs with StudentVUE and Schoology.</dd></div>
-      <div><dt><a href="https://github.com/liamgandhi-cpu/tj-coursepath">TJ CoursePath</a></dt><dd>Helps TJ students plan which classes to take.</dd></div>
       <div><dt>Trading bot</dt><dd>A momentum strategy in Python. Fake money only.</dd></div>
     </dl>
   </section>
 </div>
 
-<section class="game" id="shoot" data-shape="court">
-  <div class="box">
-    <h2>Take my shots</h2>
-    <div class="call" id="call" aria-live="polite"></div>
-    <div class="meter" aria-hidden="true"><span class="zone" id="zone"></span><span class="bar" id="bar"></span></div>
-    <div class="act">
-      <button type="button" class="shoot" id="hold">Hold to shoot</button>
-      <button type="button" class="again" id="skip">Skip</button>
+<section class="timeline" id="timeline" data-shape="line">
+  <div class="stick"><div class="time">
+    <div class="tags" id="tags" aria-hidden="true"></div>
+    <div class="head">
+      <h2>Timeline</h2>
+      <p>Up worked. Down didn't.</p>
     </div>
-    <div class="tally">
-      <span>You</span><span class="marks" id="you" aria-hidden="true"></span><span id="you-n">0</span>
-      <span>Me</span><span class="marks" id="me" aria-hidden="true"></span><span id="me-n">0</span>
+    <div class="foot">
+      <div class="card" id="card" aria-live="polite"></div>
+      <div class="move">
+        <div class="steps">
+          <button type="button" id="prev" aria-label="Earlier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" id="next" aria-label="Later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <div class="track">
+          <input type="range" id="range" min="0" max="24" value="0" step="1" aria-label="Timeline">
+          <div class="years" id="years" aria-hidden="true"></div>
+        </div>
+      </div>
     </div>
-  </div>
-</section>
+  </div></div>
 
 <!--
-  THE RECORD. This list is the only place to edit.
-  The shooting game above it builds itself from this, and so do the counts.
+  THE TIMELINE. This list is the only place to edit, and it's in order.
+  The 3D timeline above builds itself from it.
 
-  To add one, copy an <li> and change:
-    class      make or miss
-    data-spot  where it sits on the court: feet from the baseline, then feet
-               left (-) or right (+) of the hoop. The hoop is at 5.25,0.
-    data-year  leave it out if there isn't one
+  To add something, copy an <li> into the right year and change:
+    class      yes if it worked, no if it didn't
+    data-tag   two or three words that float next to it
+    data-size  how far up or down it goes, about .3 to .8
+    data-when  only if the year isn't specific enough
 -->
-<section class="record" id="record" data-show="all">
-  <div class="head">
-    <h2>The full record</h2>
-    <p><span id="line">16 for 25</span> is <span class="pct">64%</span>. Point guards don't shoot <span class="pct">64%</span>, so I'm probably forgetting some misses.</p>
-  </div>
-  <div class="pick" role="group" aria-label="Which ones to show">
-    <button type="button" data-show="all" aria-pressed="true">All</button>
-    <button type="button" data-show="make" aria-pressed="false">Makes</button>
-    <button type="button" data-show="miss" aria-pressed="false">Misses</button>
-  </div>
-  <div class="areas">
-    <section data-area="Policy">
-      <h3>Policy</h3>
-      <ul>
-        <li class="make" id="sb707" data-year="2024" data-spot="15,-20.5"><a href="https://lis.virginia.gov/bill-details/20241/SB707">SB 707</a> became law. Any public middle or high school in Virginia can start a HOSA, DECA, or FBLA chapter.</li>
-        <li class="make" data-year="2024" data-spot="7,-22.4">The Virginia Senate recognized the work with <a href="https://lis.virginia.gov/bill-details/20241/SR176/text/SR176ER">Senate Resolution 176</a>.</li>
-        <li class="make" data-year="2021" data-spot="8,-13">My family pushed Loudoun schools to let sixth graders take Algebra 1. <a href="https://www.usatoday.com/story/news/education/2022/11/03/youngkins-critical-race-theory-tip-line-virginia-parents/10655007002/">USA Today</a> covered it.</li>
-        <li class="make" data-year="2026" data-spot="22,-22">Interned for Congressman Suhas Subramanyam. Wrote weekly memos on House bills.</li>
-        <li class="make" data-year="2026" data-spot="15,-13">Got the first data on whether SB 707 is working, and wrote it up.</li>
-      </ul>
-    </section>
-    <section data-area="Health">
-      <h3>Health</h3>
-      <ul>
-        <li class="miss" data-year="2023" data-spot="20.5,-9.5" data-next="sb707">The state turned down my middle school's HOSA chapter.</li>
-        <li class="make" data-year="2023" data-spot="27,-8.5">Started a health careers club anyway. It filled up at 25 people.</li>
-        <li class="make" data-year="2024" data-spot="24.5,-15">1st in Health Career Preparation at Virginia HOSA's state conference, middle school division.</li>
-        <li class="make" data-year="2026" data-spot="31,-16">Co-President of <a href="https://tjhosa.com">TJ HOSA</a>. 203 members.</li>
-        <li class="make" data-year="2026" data-spot="33.5,-9">Got access to the national transplant registry for my kidney research.</li>
-        <li class="miss" data-year="2026" data-spot="29.5,-4">My kidney model beat the national score, then lost its edge on patients from 2020 on.</li>
-        <li class="miss" data-spot="8.6,-3.4">2nd of 140 teams at Step Up Loudoun, with an anti-vaping campaign. Rimmed out.</li>
-      </ul>
-    </section>
-    <section data-area="Basketball">
-      <h3>Basketball</h3>
-      <ul>
-        <li class="make" data-year="2025" data-spot="19,0">Made <a href="https://www.instagram.com/p/DRCu8ORkYqP/?hl=en">varsity at TJ</a> as a freshman.</li>
-        <li class="miss" data-spot="27.6,3.6">Lost a high school game by more than 50.</li>
-      </ul>
-    </section>
-    <section data-area="Building">
-      <h3>Building</h3>
-      <ul>
-        <li class="make" data-year="2026" data-spot="28.5,9.5">Got AdaptCursor working. It's a cursor you move with your hand, no mouse.</li>
-        <li class="make" data-year="2026" data-spot="32,16">Built <a href="https://github.com/liamgandhi-cpu/capitolpass">CapitolPass</a> for the Congressional App Challenge.</li>
-        <li class="make" data-year="2026" data-spot="19.6,9.6">Launched <a href="https://crammed.app">Crammed</a>, an AI planner for students.</li>
-        <li class="make" data-year="2026" data-spot="24.5,17">Growth intern at Frizzle, a startup that reads handwritten math.</li>
-      </ul>
-    </section>
-    <section data-area="School">
-      <h3>School</h3>
-      <ul>
-        <li class="miss" data-spot="15.5,21.5">Rejected by a private high school in DC.</li>
-        <li class="make" data-year="2025" data-spot="14,14">Got into TJ.</li>
-        <li class="miss" data-spot="6,10.5">Ran for student government president. Lost.</li>
-        <li class="miss" data-spot="4,22">Didn't advance at a regional debate competition.</li>
-        <li class="miss" data-spot="8.6,3.4">2nd in the Civics Bee. Also rimmed out.</li>
-        <li class="miss" data-spot="10,16">Took a class called Learning to Fail. Didn't make it past Module 1.</li>
-        <li class="make" data-spot="14,8.2">Won a Judges' Award at FIRST LEGO League with my team in seventh grade.</li>
-      </ul>
-    </section>
-  </div>
+  <details class="more" id="more" open>
+    <summary>Read it as a list</summary>
+    <div class="areas" id="list">
+      <section>
+        <h3>2021</h3>
+        <ul>
+          <li class="yes" data-tag="Algebra 1" data-size=".45">My family pushed Loudoun schools to let sixth graders take Algebra 1. <a href="https://www.usatoday.com/story/news/education/2022/11/03/youngkins-critical-race-theory-tip-line-virginia-parents/10655007002/">USA Today</a> covered it.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>2023</h3>
+        <ul>
+          <li class="no" data-tag="2nd of 140" data-size=".3" data-when="April 2023">2nd of 140 teams at Step Up Loudoun, with an anti-vaping campaign.</li>
+          <li class="no" data-tag="HOSA says no" data-size=".62">The state turned down my middle school's HOSA chapter.</li>
+          <li class="yes" data-tag="Our own club" data-size=".42">Started a health careers club anyway. It filled up at 25 people.</li>
+          <li class="yes" data-tag="LEGO League" data-size=".32" data-when="Seventh grade">Won a Judges' Award at FIRST LEGO League with my team.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>2024</h3>
+        <ul>
+          <li class="yes" data-tag="SB 707" data-size=".8" data-when="April 2024"><a href="https://lis.virginia.gov/bill-details/20241/SB707">SB 707</a> became law. Any public middle or high school in Virginia can start a HOSA, DECA, or FBLA chapter.</li>
+          <li class="yes" data-tag="Senate resolution" data-size=".42">The Virginia Senate recognized the work with <a href="https://lis.virginia.gov/bill-details/20241/SR176/text/SR176ER">Senate Resolution 176</a>.</li>
+          <li class="yes" data-tag="1st in Virginia" data-size=".5">1st in Health Career Preparation at Virginia HOSA's state conference, middle school division.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>2025</h3>
+        <ul>
+          <li class="no" data-tag="Rejected in DC" data-size=".6">Rejected by a private high school in DC.</li>
+          <li class="yes" data-tag="Got into TJ" data-size=".74">Got into TJ.</li>
+          <li class="no" data-tag="2nd in Civics Bee" data-size=".3" data-when="April 2025">2nd in the Civics Bee.</li>
+          <li class="no" data-tag="Lost the election" data-size=".48" data-when="October 2025">Ran for student government president. Lost.</li>
+          <li class="yes" data-tag="Varsity" data-size=".52">Made <a href="https://www.instagram.com/p/DRCu8ORkYqP/?hl=en">varsity at TJ</a> as a freshman.</li>
+          <li class="no" data-tag="Failed at failing" data-size=".36" data-when="December 2025">Took a class called Learning to Fail. Didn't make it past Module 1.</li>
+          <li class="no" data-tag="Lost by 50" data-size=".72" data-when="Freshman year">Lost a high school game by more than 50.</li>
+          <li class="no" data-tag="Debate" data-size=".34" data-when="Freshman year">Didn't advance at a regional debate competition.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>2026</h3>
+        <ul>
+          <li class="yes" data-tag="TJ HOSA" data-size=".62">Co-President of <a href="https://tjhosa.com">TJ HOSA</a>. 203 members.</li>
+          <li class="yes" data-tag="Congress" data-size=".5" data-when="Summer 2026">Interned for Congressman Suhas Subramanyam. Wrote weekly memos on House bills.</li>
+          <li class="yes" data-tag="Crammed" data-size=".4">Launched <a href="https://crammed.app">Crammed</a>, an AI planner for students.</li>
+          <li class="yes" data-tag="Transplant data" data-size=".48">Got access to the national transplant registry for my kidney research.</li>
+          <li class="no" data-tag="Lost its edge" data-size=".62">My kidney model beat the national score, then lost its edge on patients from 2020 on.</li>
+          <li class="yes" data-tag="CapitolPass" data-size=".5">Built <a href="https://github.com/liamgandhi-cpu/capitolpass">CapitolPass</a> for the Congressional App Challenge.</li>
+          <li class="yes" data-tag="AdaptCursor" data-size=".56">Got AdaptCursor working. It's a cursor you move with your hand, no mouse.</li>
+          <li class="yes" data-tag="Frizzle" data-size=".36">Growth intern at Frizzle, a startup that reads handwritten math.</li>
+          <li class="yes" data-tag="Did SB 707 work?" data-size=".46">Got the first data on whether SB 707 is working, and wrote it up.</li>
+        </ul>
+      </section>
+    </div>
+  </details>
 </section>
 </main>
 
-<footer class="contact" id="contact" data-shape="end">
+<footer class="contact" id="contact" data-shape="at">
   <h2>Email me</h2>
   <p class="mail"><a href="mailto:liamgandhi@gmail.com">liamgandhi@gmail.com</a></p>
   <div class="asks">
@@ -221,7 +266,11 @@
   </p>
 </footer>
 
+<div id="tip" aria-hidden="true" hidden></div>
+<div class="chip" id="chip" hidden>Camera on <button type="button">Turn it off</button></div>
+
 <script src="scene.js"></script>
+<script src="hand.js"></script>
 <script src="site.js"></script>
 </body>
 </html>

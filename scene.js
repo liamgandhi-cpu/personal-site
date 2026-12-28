@@ -1,7 +1,7 @@
 /*
-  The moving picture behind the page. One cloud of points that turns into a
-  basketball, a vote count, a kidney, a hand, the US Capitol and a court.
-  Plain WebGL, no libraries. site.js tells it which shape to show.
+  The moving picture behind the page. One cloud of points that turns into the
+  letters TJ, a vote count, a kidney, a hand, the US Capitol, a court and a
+  timeline. Plain WebGL, no libraries. site.js tells it which shape to show.
 */
 const Scene = (() => {
   const canvas = document.getElementById('scene');
@@ -46,6 +46,82 @@ const Scene = (() => {
 
   // evenly spread points, so a surface looks like pebbled leather and not like static
   const even = (i, k) => { const y = 1 - 2 * (i + .5) / k, a = i * 2.39996323, q = sqrt(1 - y * y); return [q * cos(a), y, q * sin(a)]; };
+
+  /* words, drawn in the page's own font and read back as points. height is 1 */
+  function letters(str, px = 260) {
+    const cv = document.createElement('canvas'), x = cv.getContext('2d', { willReadFrequently: true }), font = `900 ${px}px Anybody, "Arial Black", sans-serif`;
+    x.font = font; const w = cv.width = Math.ceil(x.measureText(str).width) + 24, h = cv.height = Math.ceil(px * 1.5);
+    x.font = font; x.textBaseline = 'middle'; x.fillText(str, 12, h / 2);
+    const d = x.getImageData(0, 0, w, h).data, on = (i, j) => i >= 0 && j >= 0 && i < w && j < h && d[(j * w + i) * 4 + 3] > 127, edge = [];
+    let area = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (on(i, j)) {
+      area++; x0 = min(x0, i); x1 = max(x1, i); y0 = min(y0, j); y1 = max(y1, j);
+      if (!on(i - 1, j) || !on(i + 1, j) || !on(i, j - 1) || !on(i, j + 1)) edge.push([i, j]);
+    }
+    const s = 1 / (y1 - y0 || 1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, fix = (i, j) => [(i - cx) * s, (cy - j) * s];
+    // a honeycomb of about k points inside the letters
+    const fill = k => {
+      const g = sqrt(area / k) * 1.07, out = [];
+      for (let j = y0, row = 0; j <= y1; j += g * .87, row++) for (let i = x0 + (row % 2) * g / 2; i <= x1; i += g) if (on(Math.round(i), Math.round(j))) out.push(fix(i, j));
+      return out;
+    };
+    const rim = k => { const q = edge[Math.floor(k * edge.length) % edge.length]; return fix(q[0] + span(-.5, .5), q[1] + span(-.5, .5)); };
+    return { fill, rim, w: (x1 - x0) * s };
+  }
+  function solid(c, str, size, deep, x0, y0, share) {
+    const L = letters(str), at = (p, z, heat, b) => c.add(x0 + p[0] * size, y0 + p[1] * size, z, heat, b);
+    for (const p of L.fill(c.n * share * .5)) at(p, deep / 2, 1, span(.34, .62));
+    c.many(share * .2, t => at(L.rim(t), deep / 2 + span(-.004, .004), 0, span(.6, 1)));
+    c.many(share * .1, t => at(L.rim(t), -deep / 2, 0, span(.16, .4)));
+    c.many(share * .2, t => at(L.rim(t), span(-deep / 2, deep / 2), 1, span(.14, .34)));
+    return L;
+  }
+
+  /* TJ, with a ring of 203 beads, one for each HOSA member */
+  function tj() {
+    const c = new Cloud(), each = Math.floor(N * .19 / 203);
+    solid(c, 'TJ', 1.24, .36, 0, 0, .7);
+    for (let k = 0; k < 203; k++) {
+      const a = k / 203 * 2 * PI, x = cos(a) * 1.5, z = sin(a) * 1.5, y = x * .2 - z * .1, red = k % 7 === 3 ? 1 : 0;
+      for (let i = 0; i < each; i++) { const s = even(i, each); c.add(x + s[0] * .024, y + s[1] * .024, z + s[2] * .024, red, .4 + .5 * max(0, s[1] * .6 + s[2] * .6)); }
+    }
+    c.dust();
+    return c.shuffle();
+  }
+  function at() {
+    const c = new Cloud();
+    solid(c, '@', 1.7, .3, 0, 0, .9);
+    c.dust();
+    return c.shuffle();
+  }
+
+  /* the timeline: up is something that worked, down is something that didn't */
+  function line({ stops, years, end }) {
+    const c = new Cloud(), high = x => stops.reduce((s, q) => abs(q.x - x) < 1 ? s + q.y * Math.exp(-(((q.x - x) / .2) ** 2)) : s, 0);
+    const near = x => stops.reduce((s, q) => abs(q.x - x) < .6 ? max(s, Math.exp(-(((q.x - x) / .13) ** 2))) : s, 0);
+    // cut the curve by length and not by x, so the steep parts get as many points as the flat ones
+    const path = [[-2.4, 0, 0]];
+    for (let x = -2.4; x < end + 2.4; x += .004) { const y = high(x), p = path[path.length - 1]; path.push([x, y, p[2] + hypot(x - p[0], y - p[1])]); }
+    const total = path[path.length - 1][2]; let k = 0;
+    c.many(.42, t => {
+      while (path[k + 1] && path[k + 1][2] < t * total) k++;
+      const [x, y] = path[k], strand = Math.floor(rnd() * 9), open = 1 - .86 * near(x), f = strand * .7;
+      c.add(x, y + open * .05 * sin(x * 3.3 + f * 2), open * .2 * cos(x * 1.9 + f * 1.7), clamp(.5 - y * 7), span(.35, strand < 3 ? 1 : .7));
+    });
+    const each = Math.floor(N * .26 / stops.length);
+    for (const q of stops) for (let i = 0; i < each; i++) {
+      const heat = q.y > 0 ? 0 : 1;
+      if (i < each * .24) { const a = rnd() * 2 * PI; c.add(q.x + cos(a) * .125, q.y + sin(a) * .125, 0, heat, .5); }
+      else { const s = even(i - each * .24, each * .76); c.add(q.x + s[0] * .066, q.y + s[1] * .066, s[2] * .066, heat, .4 + .6 * max(0, s[1] * .5 + s[2] * .6 - s[0] * .3)); }
+    }
+    for (const q of years) {
+      const L = letters(q.label), z = -1.25, y = q.y || 0;
+      for (const p of L.fill(N * .2 / years.length)) c.add(q.x + (p[0] + L.w / 2) * 1.05, y + p[1] * 1.05, z, 1, span(.32, .54));
+      c.many(.055 / years.length, t => { const p = L.rim(t); c.add(q.x + (p[0] + L.w / 2) * 1.05, y + p[1] * 1.05, z, 1, .85); });
+    }
+    while (c.left > 0) c.add(span(-3, end + 3), span(-1.7, 1.7), span(-2, .9), rnd() < .3 ? 1 : 0, span(.04, .2));
+    return c.shuffle();
+  }
 
   /* the lines on a basketball: two great circles and one curve on each side */
   const seamX = y => .5 + .42 * y * y;
@@ -149,6 +225,42 @@ const Scene = (() => {
     return c.shuffle();
   }
 
+  /* the same hand, but every point remembers which joints it hangs off, so it can follow yours */
+  const live = { p: new Float32Array(N * 3), m: new Float32Array(N * 3), j: new Uint8Array(N * 3), w: new Float32Array(N * 3), o: new Float32Array(N * 4), n: 0, L: null };
+  function liveHand() {
+    const all = [], put = (j, w, o, heat, b) => { if (all.length < N) all.push([j, w, o, heat, b]); };
+    const len = ([a, b]) => hypot(...HAND[a].map((v, i) => v - HAND[b][i])), total = BONES.reduce((s, b) => s + len(b), 0), rim = [0, 1, 5, 9, 13, 17];
+    const many = (share, fn) => { const k = Math.round(N * share); for (let i = 0; i < k; i++) fn(i / k); };
+    for (const b of BONES) many(.5 * len(b) / total, t => { const s = onSphere(), r = b[0] < 1 ? .15 : b[1] < 5 ? .105 : lerp(.098, .082, t); put([b[0], b[1], 0], [1 - t, t, 0], [s[0] * r, s[1] * r, s[2] * r, 0], 1, span(.18, .55)); });
+    many(.2, () => { const i = 1 + Math.floor(rnd() * 4), u = sqrt(rnd()), v = rnd(); put([0, rim[i], rim[i + 1]], [1 - u, u * (1 - v), u * v], [span(-.03, .03), span(-.03, .03), 0, (rnd() < .5 ? 1 : -1) * .12], 1, span(.14, .42)); });
+    many(.05, t => { const a = span(0, 2 * PI); put([0, 9, 0], [1 + t * .55, -t * .55, 0], [cos(a) * .24, 0, sin(a) * .14, 0], 1, span(.1, .4) * (1 - t)); });
+    for (const b of WEB) many(.0056, t => put([b[0], b[1], 0], [1 - t, t, 0], [0, 0, 0, 0], 0, .7));
+    for (let h = 0; h < 21; h++) many(.0056, () => { const s = onSphere(), r = h === 8 ? .055 : .036; put([h, 0, 0], [1, 0, 0], [s[0] * r, s[1] * r, s[2] * r, 0], 0, 1); });
+    while (all.length < N) put([0, 0, 0], [0, 0, 0], [span(-3.4, 3.4), span(-2, 2), span(-2.4, 1.2), 0], rnd() < .3 ? 1 : 0, span(.05, .24));
+    for (let i = N - 1; i > 0; i--) { const k = Math.floor(rnd() * (i + 1)); [all[i], all[k]] = [all[k], all[i]]; }
+    all.forEach(([j, w, o, heat, b], i) => { live.j.set(j, i * 3); live.w.set(w, i * 3); live.o.set(o, i * 4); live.m.set([heat, b, heat], i * 3); });
+  }
+  function pose(L) {
+    live.L = L;
+    const { p, j, w, o } = live, d = (a, b, k) => L[a * 3 + k] - L[b * 3 + k];
+    const size = hypot(d(9, 0, 0), d(9, 0, 1), d(9, 0, 2)) || .001;
+    const u = [d(5, 0, 0), d(5, 0, 1), d(5, 0, 2)], v = [d(17, 0, 0), d(17, 0, 1), d(17, 0, 2)];
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = hypot(...n) || 1; n = n.map(q => q / l);
+    for (let i = 0; i < N; i++) {
+      const a = i * 3, b = i * 4, wa = w[a], wb = w[a + 1], wc = w[a + 2], s = wa || wb ? size : 1;
+      for (let k = 0; k < 3; k++) p[a + k] = L[j[a] * 3 + k] * wa + L[j[a + 1] * 3 + k] * wb + L[j[a + 2] * 3 + k] * wc + (o[b + k] + n[k] * o[b + 3]) * s;
+    }
+    if (shapes?.live) { gl.bindBuffer(gl.ARRAY_BUFFER, shapes.live.p); gl.bufferSubData(gl.ARRAY_BUFFER, 0, p); }
+  }
+
+  /* a portrait saved as points: x and y in 16 bits, then depth, brightness and color in 8 */
+  function portrait({ n, d }) {
+    const raw = Uint8Array.from(atob(d), q => q.charCodeAt(0)), xy = new Uint16Array(raw.buffer, 0, n * 2), rest = raw.subarray(n * 4), c = new Cloud();
+    for (let i = 0; i < n && c.left > N * .03; i++) c.add(xy[i] / 65535 * 6.4 - 3.2, xy[n + i] / 65535 * 6.4 - 3.2, rest[i] / 255 * 3.2 - 1.6, rest[n * 2 + i] / 255, rest[n + i] / 255 * (small ? .36 : .68));
+    c.dust();
+    return c;
+  }
+
   /* the Capitol, with 537 lit windows: 498 white, 39 red */
   function capitol() {
     const c = new Cloud();
@@ -187,7 +299,7 @@ const Scene = (() => {
     while (lit.length < 537) { const a = lit.length * .53; lit.push([cos(a) * .36, -.05, sin(a) * .36]); }
     const order = lit.map((_, i) => i).sort((a, b) => (a * 7919) % 541 - (b * 7919) % 541);
     const each = max(3, Math.floor(N * .14 / 537));
-    order.forEach((n, i) => { for (let k = 0; k < each; k++) { const w = lit[n]; c.add(w[0] + span(-.007, .007), w[1] + span(-.007, .007), w[2], i < 39 ? 1 : 0, 1); } });
+    order.forEach((n, i) => { for (let k = 0; k < each; k++) { const w = lit[n]; c.add(w[0] + span(-.007, .007), w[1] + span(-.007, .007), w[2], i < 39 ? 1 : 0, small ? .6 : 1); } });
     c.dust();
     return c.shuffle();
   }
@@ -212,11 +324,11 @@ const Scene = (() => {
     edge(.04, .3, .175, 1.125, 0, .95); edge(.02, .1, .075, 1.09, 1, .9);
     c.many(.02, () => c.add(span(-.3, .3), span(.95, 1.3), -.13, 0, .13));
     c.many(.02, () => { const a = span(0, 2 * PI), t = rnd(); t < .7 ? c.add(cos(a) * .035, t / .7, -.62 + sin(a) * .035, 0, .25) : c.add(span(-.03, .03), lerp(1, 1.1, (t - .7) / .3), lerp(-.62, -.14, (t - .7) / .3), 0, .25); });
-    // every shot on the record leaves a faint trail
-    spots.forEach(s => c.many(.005, t => {
-      const end = s.make ? 0 : .11, a = s.x * 5;
+    // faint trails from a few spots
+    spots.forEach(s => c.many(.012, t => {
+      const end = 0, a = s.x * 5;
       const x = lerp(s.x, end * cos(a), t), z = lerp(s.z, end * sin(a), t), far = hypot(s.x, s.z);
-      c.add(x, lerp(.68, 1.02, t) + 4 * (.22 + far * .16) * t * (1 - t), z, s.make ? 0 : 1, .16 + .34 * t);
+      c.add(x, lerp(.68, 1.02, t) + 4 * (.22 + far * .16) * t * (1 - t), z, 0, .14 + .3 * t);
     }));
     c.many(.1, () => c.add(span(-2.5, 2.5), 0, span(BASE, HALF), rnd() < .5 ? 1 : 0, span(.05, .16)));
     while (c.left > 0) c.add(span(-3.6, 3.6), span(0, 2.6), span(-2.4, 4), rnd() < .4 ? 1 : 0, span(.04, .16));
@@ -229,9 +341,10 @@ const Scene = (() => {
   attribute vec3 aP0, aP1, aM0, aM1; attribute vec4 aSeed;
   uniform mat4 uVP; uniform mat3 uR0, uR1, uSpin;
   uniform vec4 uKind, uMouse, uBurst; uniform vec3 uBall, uEye;
-  uniform vec2 uShift, uAlt; uniform float uMix, uTime, uPx, uAspect, uNet, uFocus, uDof, uCalm;
+  uniform vec4 uLine; uniform vec2 uShift, uAlt; uniform float uMix, uTime, uPx, uAspect, uNet, uFocus, uDof, uCalm;
   varying float vHeat, vA;
-  vec3 place(vec3 p, float court, mat3 R) {
+  vec3 place(vec3 p, float court, float line, mat3 R) {
+    if (line > .5) { p.x -= uLine.z; p.z -= p.x * p.x * uLine.w; return R * p; }
     if (court < .5) return R * p;
     if (aSeed.w > 1.5) { float k = (1. - p.y) / .17; p.xz *= 1. + uNet * .5 * sin(k * 3.1); p.y -= uNet * .06 * k; }
     else if (aSeed.w > .5) p = uSpin * p * .062 + uBall;
@@ -239,7 +352,7 @@ const Scene = (() => {
   }
   void main() {
     float t = clamp(uMix * 1.55 - aSeed.x * .55, 0., 1.); t = t * t * (3. - 2. * t);
-    vec3 a = place(aP0, uKind.x, uR0), b = place(aP1, uKind.y, uR1), p = mix(a, b, t);
+    vec3 a = place(aP0, uKind.x, uLine.x, uR0), b = place(aP1, uKind.y, uLine.y, uR1), p = mix(a, b, t);
     float mid = 4. * t * (1. - t) * uCalm;
     vec3 s = aSeed.xyz * 6.283;
     p += mid * .34 * vec3(sin(p.y * 2.6 + s.x + uTime * .5), cos(p.z * 2.4 + s.y), sin(p.x * 2.6 + s.z - uTime * .4));
@@ -259,6 +372,9 @@ const Scene = (() => {
     float isBall = step(.5, aSeed.w) * step(aSeed.w, 1.5) * mix(uKind.x, uKind.y, t);
     vec3 skin = uSpin * (uKind.y > .5 ? aP1 : aP0);
     lit *= mix(1., smoothstep(-.02, .5, dot(skin, normalize(uEye - uBall))) * (.55 + .6 * max(0., dot(skin, normalize(vec3(-.4, .8, .4))))), isBall);
+    // on the timeline, the part you're looking at is the bright part
+    float here = (mix(aP0.x, aP1.x, step(.5, uLine.y)) - uLine.z) * 1.3; here = exp(-here * here);
+    lit *= mix(1., .62 + 1.0 * here, mix(uLine.x, uLine.y, t));
     float blur = min(abs(w - uFocus) * uDof, 3.);
     vHeat = m.x;
     vA = m.y * face * lit * (1. + 6. * (push + wave)) / (1. + blur * blur * 1.6);
@@ -299,31 +415,57 @@ const Scene = (() => {
 
   /* ---------- where each shape sits: shift on wide screens, shift on phones, look ---------- */
   const LOOK = {
-    ball:    { wide: [.4, .16],  tall: [0, .37],   size: .98, tilt: [.24, 0],  spin: .3, hot: 1 },
-    votes:   { wide: [.44, .02], tall: [0, .46],  size: .98, tall1: .6, tilt: [.18, 0], spin: 0, hot: .55, flat: 1 },
+    tj:      { wide: [.4, .02],  tall: [0, .46],   size: .92, tall1: .5, tilt: [.12, -.3], spin: 0, hot: .9, sway: .34, flat: 1 },
+    votes:   { wide: [.44, .02], tall: [0, .46],   size: .98, tall1: .6, tilt: [.18, 0], spin: 0, hot: .55, flat: 1 },
     kidney:  { wide: [-.42, 0],  tall: [.06, .46], size: .98, tall1: .62, tilt: [.05, .1], spin: 0, hot: .5, sway: .5 },
-    hand:    { wide: [.46, .02], tall: [0, .47],  size: .95, tall1: .6, tilt: [0, 0], spin: 0, hot: .9, follow: 1, flat: 1 },
-    capitol: { wide: [-.4, .02], tall: [0, .46],  size: .92, tall1: .5, tilt: [.16, .4], spin: 0, hot: .5, sway: .42 },
-    court:   { wide: [.2, .04],  tall: [0, .46],   size: 1,   tilt: [0, 0],     spin: 0,   hot: .5, court: 1 },
-    end:     { wide: [.6, .42],  tall: [0, .56],  size: .66, tall1: .5,  tilt: [.24, 0],   spin: .3, hot: 1 },
+    hand:    { wide: [.46, .02], tall: [0, .47],   size: .95, tall1: .6, tilt: [0, 0], spin: 0, hot: .9, follow: 1, flat: 1 },
+    capitol: { wide: [-.4, .02], tall: [0, .46],   size: .92, tall1: .5, tilt: [.16, .4], spin: 0, hot: .5, sway: .42 },
+    court:   { wide: [.2, .04],  tall: [0, .46],   size: 1,   tilt: [0, 0], spin: 0, hot: .5, court: 1 },
+    line:    { wide: [0, .03],   tall: [0, .14],   size: 1,   tall1: .7, tilt: [.1, .16], spin: 0, hot: .6, flat: 1, line: 1 },
+    at:      { wide: [.6, .4],   tall: [0, .56],   size: .6,  tall1: .42, tilt: [.1, -.3], spin: 0, hot: .9, sway: .5, flat: 1 },
+    ball:    { wide: [.4, .16],  tall: [0, .4],    size: .9,  tall1: .5, tilt: [.24, 0], spin: .3, hot: 1 },
+    face:    { wide: [.42, .2],  tall: [0, .38],   size: .98, tall1: .58, tilt: [0, 0], spin: 0, hot: .75, flat: 1, gaze: 1 },
+    live:    { wide: [0, 0],     tall: [0, 0],     size: 1,   tilt: [0, 0], spin: 0, hot: .9, flat: 1, fixed: 1 },
   };
+  // the same shapes at the top of the page. site.js finds the empty part of the screen and fit() puts them in it
+  const HALF_OF = { tj: [1.5, .9], kidney: [1, 1.02], hand: [.95, 1.36], capitol: [1.46, 1.12], ball: [1, 1.04], face: [1.25, 1.36] }, TOP = [];
+  for (const k in HALF_OF) { const n = k === 'face' ? k : 'top-' + k; LOOK[n] = { ...LOOK[k], of: k, hot: .9 }; TOP.push([n, HALF_OF[k]]); }
+  function fit(x, y, w, h) {
+    const [cx, cy] = ndc(x, y), px = H / (10 * Math.tan(.305));
+    for (const [n, [rx, ry]] of TOP) {
+      const l = LOOK[n], s = min(1.05, w / rx / px, h / ry / px);
+      l.wide = l.tall = [cx, cy + (n === 'top-hand' ? .24 * s / 1.57 : n === 'face' ? .16 * s / 1.57 : n === 'top-capitol' ? -.06 * s : 0)]; l.size = l.tall1 = s;
+    }
+  }
+  // the timeline gets the band between the title and the text under it, with room for the labels
+  function band(y0, y1) {
+    const l = LOOK.line, s = clamp((y1 - y0 - 92) / (1.94 * H / (10 * Math.tan(.305))), .3, 1.1);
+    l.wide = l.tall = [0, ndc(0, (y0 + y1) / 2)[1] - .02]; l.size = l.tall1 = s;
+  }
+  const kind = k => LOOK[k].of || k;
 
   let dots, bg, seeds, quad, shapes, trail, W = 1, H = 1, dpr = 1, wide = true, on = true, last = 0, time = 0, frames = 0, slow = 0, cut = 1;
-  const state = { from: 'ball', to: 'ball', mix: 0, alt: 0, altNow: 0 };
+  const state = { from: 'top-tj', to: 'top-tj', mix: 0, alt: 0, altNow: 0, pan: 0, glow: null };
   const mouse = { x: 9, y: 9, z: 0, tx: 9, ty: 9, tz: 0 }, drag = { x: 0, y: 0, vx: 0, vy: 0, down: false };
   const burst = { x: 0, y: 0, r: 9, a: 0 };
+  const hooks = [], BEND = .085;
+  let VP = null, sway = [0, 0];
   const game = { spot: { x: 0, z: 1.4 }, eye: { x: 0, z: 1.4 }, ball: [0, .68, 1.4], roll: 0, net: 0, shot: null, trail: [] };
 
-  function init(spots) {
+  function init(spots, years) {
     dots = program(VS, FS); bg = program(BVS, BFS);
     const kinds = new Float32Array(N * 4);
     for (let i = 0; i < N; i++) kinds.set([rnd(), rnd(), rnd(), i < NB ? 1 : i < NB + NN ? 2 : 0], i * 4);
     seeds = buffer(kinds); quad = buffer(new Float32Array([-1, -1, 3, -1, -1, 3]));
     const make = c => ({ p: buffer(new Float32Array(c.p)), m: buffer(new Float32Array(c.m)) });
-    // the ball first, the rest one at a time so the page never locks up
-    const b = make(ball()), later = Object.entries({ votes, kidney, hand, capitol, court: () => court(spots) });
-    shapes = { ball: b, end: b, votes: b, kidney: b, hand: b, capitol: b, court: b };
-    const build = () => { const [k, f] = later.shift(); shapes[k] = make(f()); if (later.length) setTimeout(build, 30); };
+    // TJ first, the rest one at a time so the page never locks up
+    const first = make(tj()), later = Object.entries({ kidney, hand, capitol, ball, votes, court: () => court(spots), line: () => line(years), at });
+    shapes = { tj: first };
+    const build = () => {
+      const [k, f] = later.shift() || []; if (k) shapes[k] = make(f());
+      else { liveHand(); shapes.live = { p: buffer(live.p, gl.DYNAMIC_DRAW), m: buffer(live.m) }; if (live.L) pose(live.L); return; }
+      setTimeout(build, 30);
+    };
     setTimeout(build, 60);
     canvas.addEventListener('webglcontextlost', () => document.documentElement.classList.add('no-gl'));
     trail = { p: gl.createBuffer(), m: gl.createBuffer(), s: buffer(new Float32Array(60 * 4)) };
@@ -351,9 +493,13 @@ const Scene = (() => {
   const linger = p => p - .42 * sin(2 * p) - .35;
   const lean = (m, a) => { const c = cos(a), d = sin(a); for (let i = 0; i < 9; i += 3) { const x = m[i], y = m[i + 1]; m[i] = c * x - d * y; m[i + 1] = d * x + c * y; } return m; };
   const turn = (k, mx, my) => {
-    const l = LOOK[k]; if (l.court) return [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const l = LOOK[k]; if (l.court || l.fixed) return [1, 0, 0, 0, 1, 0, 0, 0, 1];
     const calm = still.matches ? 0 : 1, fit = min(.7, .3 + W / H * .72);
     const f = l.follow ? 1 : .22, size = wide ? l.size : l.tall1 || l.size * fit;
+    // the timeline slides, it doesn't turn
+    if (l.line) return rot(l.tilt[0] - my * .06, l.tilt[1] + mx * .1, size);
+    // the portrait looks at the cursor
+    if (l.gaze) { const s = wide ? l.wide : l.tall; return rot(clamp(-(sway[1] - s[1]) * .2, -.16, .2) + drag.x * .4, clamp((sway[0] - s[0]) * .34, -.34, .2) + drag.y, size); }
     return lean(rot(l.tilt[0] + drag.x * (l.follow ? .4 : 1) + -my * .5 * f, l.tilt[1] + linger(time * l.spin * calm) * (l.spin ? 1 : 0) + (l.sway ? sin(time * .25) * l.sway * calm : 0) + drag.y + mx * .75 * f, size), l.spin ? -.38 : 0);
   };
 
@@ -399,6 +545,11 @@ const Scene = (() => {
     if (!drag.down) { drag.y += drag.vy * dt; drag.x += drag.vx * dt; drag.vx *= Math.exp(-dt * 2); drag.vy *= Math.exp(-dt * 1.1); drag.x *= Math.exp(-dt * .9);
       // only the ball keeps spinning, everything else turns back to face you
       if (!LOOK[state.mix > .5 ? state.to : state.from].spin) { const full = Math.round(drag.y / (2 * PI)) * 2 * PI; drag.y += (full - drag.y) * (1 - Math.exp(-dt * 1.1)); } }
+    for (const h of hooks) h(dt, now);
+    if (!shapes) return;
+    // where the portrait looks: the cursor, or around the room if there isn't one
+    const look = mouse.tz || still.matches ? (mouse.tz ? [mouse.x, mouse.y] : [0, 0]) : [sin(time * .4) * .9, sin(time * .27) * .3];
+    sway = sway.map((v, i) => v + (look[i] - v) * (1 - Math.exp(-dt * 3.4)));
     burst.r += dt * 1.9; burst.a *= Math.exp(-dt * 2.4);
     state.altNow += (state.alt - state.altNow) * (1 - Math.exp(-dt * 5));
     const { from, to } = state, A = LOOK[from], B = LOOK[to], m = state.mix, k = m * m * (3 - 2 * m);
@@ -409,21 +560,23 @@ const Scene = (() => {
     const g = game, far = hypot(g.eye.x, g.eye.z) || 1, ex = g.eye.x / far, ez = g.eye.z / far, back = wide ? 1.05 : 1.35;
     const mx = clamp(mouse.x, -1, 1) * (mouse.tz ? 1 : 0), my = clamp(mouse.y, -1, 1) * (mouse.tz ? 1 : 0);
     const eye = [lerp(0, g.eye.x + ex * back + ez * mx * .16, c), lerp(0, .84 + my * .06, c), lerp(5, g.eye.z + ez * back - ex * mx * .16, c)];
-    const VP = camera(eye, [0, lerp(0, .9, c), 0], lerp(.61, wide ? .66 : .84, c));
+    VP = camera(eye, [0, lerp(0, .9, c), 0], lerp(.61, wide ? .66 : .84, c));
     const shift = [0, 1].map(i => lerp((wide ? A.wide : A.tall)[i], (wide ? B.wide : B.tall)[i], k)), hot = lerp(A.hot, B.hot, k);
 
     gl.useProgram(bg.p); gl.blendFunc(gl.ONE, gl.ZERO); attr(bg, 'a', quad, 2);
-    gl.uniform2f(bg.u.uC, ...shift); gl.uniform1f(bg.u.uAspect, W / H); gl.uniform1f(bg.u.uHot, wide ? hot : hot * .62); gl.uniform1f(bg.u.uFloor, c);
+    const lit = LOOK[k > .5 ? to : from].fixed && state.glow; gl.uniform2f(bg.u.uC, ...(lit ? state.glow : shift)); gl.uniform1f(bg.u.uAspect, W / H); gl.uniform1f(bg.u.uHot, wide ? hot : hot * .62); gl.uniform1f(bg.u.uFloor, c);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.useProgram(dots.p); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-    const u = dots.u, s0 = shapes[from], s1 = shapes[to];
+    const u = dots.u, s0 = shapes[kind(from)] || shapes.tj, s1 = shapes[kind(to)] || s0;
     attr(dots, 'aP0', s0.p, 3); attr(dots, 'aM0', s0.m, 3); attr(dots, 'aP1', s1.p, 3); attr(dots, 'aM1', s1.m, 3); attr(dots, 'aSeed', seeds, 4);
     gl.uniformMatrix4fv(u.uVP, false, VP);
     gl.uniformMatrix3fv(u.uR0, false, turn(from, mx, my)); gl.uniformMatrix3fv(u.uR1, false, turn(to, mx, my));
     gl.uniformMatrix3fv(u.uSpin, false, rot(-g.roll, .5, 1));
     gl.uniform4f(u.uKind, A.court ? 1 : 0, B.court ? 1 : 0, A.court || A.flat ? 0 : 1, B.court || B.flat ? 0 : 1);
-    gl.uniform4f(u.uMouse, mouse.x, mouse.y, mouse.z * (1 - c), 0); gl.uniform4f(u.uBurst, burst.x, burst.y, burst.r, burst.a);
+    gl.uniform4f(u.uLine, A.line ? 1 : 0, B.line ? 1 : 0, state.pan, BEND);
+    const own = A.fixed && B.fixed ? 1 : A.fixed ? 1 - k : B.fixed ? k : 0;
+    gl.uniform4f(u.uMouse, mouse.x, mouse.y, mouse.z * (1 - c) * (1 - own), 0); gl.uniform4f(u.uBurst, burst.x, burst.y, burst.r, burst.a);
     gl.uniform3f(u.uBall, ...g.ball); gl.uniform3f(u.uEye, ...eye); gl.uniform2f(u.uShift, ...shift); gl.uniform2f(u.uAlt, from === 'kidney' ? state.altNow : 0, to === 'kidney' ? state.altNow : 0);
     gl.uniform1f(u.uMix, m); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uPx, H * dpr * lerp(.0072, .0021, c) * (small ? 1.15 : 1)); gl.uniform1f(u.uAspect, W / H);
     gl.uniform1f(u.uNet, g.net); gl.uniform1f(u.uFocus, lerp(4.4, far + back, c)); gl.uniform1f(u.uDof, lerp(.5, .28, c)); gl.uniform1f(u.uCalm, still.matches ? 0 : 1);
@@ -442,7 +595,19 @@ const Scene = (() => {
   /* ---------- what the page can do with it ---------- */
   const ndc = (x, y) => [x / W * 2 - 1, 1 - y / H * 2];
   return {
-    init, state, game,
+    init, state, game, hooks, fit, band, pose, HAND,
+    has: k => !!shapes?.[kind(k)],
+    face(data) { const c = portrait(data); shapes.face = { p: buffer(new Float32Array(c.p)), m: buffer(new Float32Array(c.m)) }; },
+    // where a shape sits, in the units the points use: middle x, middle y, size, and how far the edge of the screen is
+    room(k) { const l = LOOK[k], t = 5 * Math.tan(.305), s = wide ? l.wide : l.tall; return { x: s[0] * t * W / H, y: s[1] * t, size: wide ? l.size : l.tall1 || l.size, w: t * W / H, h: t, wide }; },
+    // where a point on the timeline is on screen
+    spot(x, y) {
+      if (!VP) return null;
+      const d = x - state.pan, R = turn('line', clamp(mouse.x, -1, 1) * (mouse.tz ? 1 : 0), clamp(mouse.y, -1, 1) * (mouse.tz ? 1 : 0)), z = -d * d * BEND, s = wide ? LOOK.line.wide : LOOK.line.tall;
+      const p = [0, 1, 2].map(i => R[i] * d + R[i + 3] * y + R[i + 6] * z), q = i => VP[i] * p[0] + VP[i + 4] * p[1] + VP[i + 8] * p[2] + VP[i + 12], w = q(3);
+      return [((q(0) / w + s[0]) + 1) / 2 * W, (1 - (q(1) / w + s[1])) / 2 * H];
+    },
+    get unit() { return H / (10 * Math.tan(.305)) * (wide ? LOOK.line.size : LOOK.line.tall1); },
     show(from, to, mix) { state.from = from; state.to = to; state.mix = mix; },
     pointer(x, y, active) { const [a, b] = ndc(x, y); if (mouse.z < .02) { mouse.x = a; mouse.y = b; } mouse.tx = a; mouse.ty = b; mouse.tz = active ? 1 : 0; },
     burst(x, y, power = 1) { if (still.matches) return; [burst.x, burst.y] = ndc(x, y); burst.r = 0; burst.a = power; },
