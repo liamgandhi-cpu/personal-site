@@ -428,7 +428,7 @@ const Scene = (() => {
     live:    { wide: [0, 0],     tall: [0, 0],     size: 1,   tilt: [0, 0], spin: 0, hot: .9, flat: 1, fixed: 1 },
   };
   // the same shapes at the top of the page. site.js finds the empty part of the screen and fit() puts them in it
-  const HALF_OF = { tj: [1.5, .9], kidney: [1, 1.02], hand: [.95, 1.36], capitol: [1.46, 1.12], ball: [1, 1.04], face: [1.25, 1.36] }, TOP = [];
+  const HALF_OF = { tj: [1.68, .95], kidney: [1, 1.02], hand: [.95, 1.36], capitol: [1.46, 1.12], ball: [1, 1.04], face: [1.25, 1.36] }, TOP = [];
   for (const k in HALF_OF) { const n = k === 'face' ? k : 'top-' + k; LOOK[n] = { ...LOOK[k], of: k, hot: .9 }; TOP.push([n, HALF_OF[k]]); }
   function fit(x, y, w, h) {
     const [cx, cy] = ndc(x, y), px = H / (10 * Math.tan(.305));
